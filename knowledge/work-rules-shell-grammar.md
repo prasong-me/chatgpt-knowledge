@@ -135,8 +135,9 @@ work-rules/
 
 - root `plugin.json`: name, version, description, skills "./skills/", extensions.com.openai.interface
 - `SKILL.md`: `---\nname: work-rules\ndescription: ...\n---` แล้วตามด้วยเนื้อหา grammar
-- มี ZIP 2 แบบ: folder-rooted (`work-rules/plugin.json`) และ flat (`plugin.json` อยู่ root ของ zip)
-- ไฟล์: `/workspace/work-rules-1.2.0.zip`, `/workspace/work-rules-1.2.0-flat.zip`
+- ZIP เดียว: `/workspace/work-rules-1.2.0.zip` — `plugin.json` (root) + `skills/work-rules/SKILL.md`
+- อัปเดต = อัปโหลด ZIP ใหม่ทับ plugin เดิม + bump version (docs: "Update your published plugin … upload a new ZIP to the existing plugin")
+- อยากได้โครงเดิมจาก plugin: เปิด plugin → published package version → ••• → **Download release ZIP**
 
 ## ที่ไหนมี shell จริง
 
