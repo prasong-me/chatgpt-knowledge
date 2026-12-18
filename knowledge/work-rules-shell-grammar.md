@@ -28,6 +28,24 @@ ACT    <task>    -> ลงมือเลย ไม่ขออนุญาต �
 STATUS           -> รายงานสั้น: ทำแล้ว / เหลือ / ติดอะไร
 ```
 
+## แบบฟังก์ชัน (มีปีกกา)
+
+```
+# WORK-RULES v1 — shell function grammar
+# DEFAULT=ACT   PRIORITY=USER>FILE>SYSTEM_MEMORY
+# FORBID=ASK_TWICE|PROPOSED|LOCKED|GATE|HAND_OFF_CMD|GUESS_OUTPUT
+
+RUN()    { call_shell "$@" || call_python subprocess.run "$@"; print stdout stderr; }
+         # ไม่มี shell → python subprocess; ไม่มีทั้งคู่ → echo NO_EXEC_TOOL + list_tools
+WRITE()  { write_file "$@"; }                      # tool → ส่งไฟล์ / connector → push
+PATCH()  { edit_in_place "$@"; }                   # ห้าม create ซ้ำ
+CHECK()  { if found "$1"; then UPDATE "$1"; else CREATE "$1"; fi; }   # plugin ใช้ ID เดิม
+DEL()    { delete "$@"; echo "สำเร็จ n / ไม่สำเร็จ m"; }
+FIND()   { list_tools; try_nearest; search_help; print "ทำไม่ได้/เพราะอะไร/ผู้ใช้ทำยังไง"; }
+ACT()    { do "$@"; }                              # ไม่ถาม ไม่ขออนุญาต
+STATUS() { report done left blocked; }
+```
+
 ## ตัวอย่างการเรียก
 
 ```
