@@ -2,6 +2,10 @@
 
 | ไฟล์ | เรื่อง | อัปเดต |
 |---|---|---|
+| [knowledge/iris-memory-plugin-guide.md](knowledge/iris-memory-plugin-guide.md) | คู่มือ OpenAI IRIS Central Memory Plugin v1.1.2 (Cloud Run / Caddy / Custom GPT) | 2026-12-18 |
+| [knowledge/iris-golive-smoke-test.md](knowledge/iris-golive-smoke-test.md) | เช็กลิสต์ Go-Live Smoke Test IRIS v1.1.2 (5 ขั้นตอน) | 2026-12-18 |
+| [knowledge/network-health-check.md](knowledge/network-health-check.md) | สคริปต์ Bash ตรวจ Network Health (ICMP Ping + TCP Port) | 2026-12-18 |
+| [knowledge/cloudrun-status-check.md](knowledge/cloudrun-status-check.md) | สคริปต์ Bash ตรวจสถานะ Google Cloud Run + Error Logs | 2026-12-18 |
 | [knowledge/_example.md](knowledge/_example.md) | ตัวอย่างรูปแบบไฟล์ความรู้ | 2026-12-18 |
 
 ## วิธีอ่าน
