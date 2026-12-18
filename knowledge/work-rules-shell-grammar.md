@@ -109,6 +109,9 @@ ACT แก้ README แล้ว push
 อาการ: `It seems like I can't do more advanced data analysis right now. Please try again later.`
 → python/file tool ของ ChatGPT ล่มชั่วคราว — Plugin Creator ต้องใช้ tool นี้เขียนไฟล์ skill จึงอัปเดต/release ไม่ได้ (ไม่ใช่ปัญหาเนื้อหา)
 
+อาการที่ 2: `FAILED python_user_visible.exec — ไม่สามารถสร้าง ZIP สำหรับอัปโหลด Plugin Creator ได้ในขณะนี้`
+→ เส้นทาง update ของ Plugin Creator ต้องสร้าง ZIP ผ่าน python tool เหมือนกัน — tool ล่มเป็นช่วง ๆ (23:56 สำเร็จ → 00:00 ล้ม) ให้รอแล้วลองใหม่ หรือใช้ visual editor
+
 ทางแก้ที่ไม่ต้องรอ tool:
 
 1. เปิด https://chatgpt.com/plugins → แท็บ **个人 / Personal** → เปิด plugin `work-rules`
