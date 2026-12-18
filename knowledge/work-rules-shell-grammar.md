@@ -120,6 +120,23 @@ ACT แก้ README แล้ว push
 
 ทางลัด: วาง grammar นี้ใน Custom Instructions — ใช้ได้ทุกแชท ไม่ต้องพึ่ง plugin หรือ tool ใด ๆ
 
+## อัปเดตผ่าน JSON (เลี่ยงการสร้าง ZIP)
+
+ถ้า python tool ล่มจนสร้าง ZIP ไม่ได้ — ส่ง JSON ให้ Plugin Creator อ่านแล้วเขียนทับ `SKILL.md` ตรง ๆ:
+
+```json
+{
+  "action": "UPDATE",
+  "plugin_id": "plugins_6b2562fb7ae0819180b49593be3b217a",
+  "manifest": { "name": "work-rules", "version": "1.2.0", "description": "...", "skills": "./skills/" },
+  "skills": [ { "name": "work-rules", "path": "skills/work-rules/SKILL.md", "content": "<เนื้อหา v4>" } ]
+}
+```
+
+- `manifest` = ฟิลด์เดียวกับ `.codex-plugin/plugin.json` ของ OpenAI (name / version / description / skills)
+- `skills[].content` = เนื้อหา SKILL.md ทั้งไฟล์ (เขียนทับ)
+- สั่งเพิ่ม: "ห้ามสร้าง ZIP — อ่าน JSON แล้วเขียนทับ skill เดิม; tool ล้ม → หยุด + รายงาน FAILED <tool>; ห้าม CREATE ใหม่"
+
 ## ที่ไหนมี shell จริง
 
 | ที่ | shell/terminal | หมายเหตุ |
