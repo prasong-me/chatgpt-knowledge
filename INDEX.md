@@ -6,7 +6,7 @@
 | [knowledge/iris-golive-smoke-test.md](knowledge/iris-golive-smoke-test.md) | เช็กลิสต์ Go-Live Smoke Test IRIS v1.1.2 (5 ขั้นตอน) | 2026-12-18 |
 | [knowledge/network-health-check.md](knowledge/network-health-check.md) | สคริปต์ Bash ตรวจ Network Health (ICMP Ping + TCP Port) | 2026-12-18 |
 | [knowledge/cloudrun-status-check.md](knowledge/cloudrun-status-check.md) | สคริปต์ Bash ตรวจสถานะ Google Cloud Run + Error Logs | 2026-12-18 |
-| [knowledge/work-rules-shell-grammar.md](knowledge/work-rules-shell-grammar.md) | Work Rules เป็น shell grammar (RUN/WRITE/PATCH/CHECK/DEL/FIND/ACT/STATUS) | 2026-12-18 |
+| [knowledge/work-rules-shell-grammar.md](knowledge/work-rules-shell-grammar.md) | Work Rules shell grammar v4.3 (plugin v1.2.3) — SYSTEM>USER>FILE, HARD_STOP, RECOVERY | 2026-12-19 |
 | [knowledge/_example.md](knowledge/_example.md) | ตัวอย่างรูปแบบไฟล์ความรู้ | 2026-12-18 |
 
 ## วิธีอ่าน
