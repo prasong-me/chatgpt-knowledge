@@ -2,6 +2,8 @@
 
 - **วันที่:** 2026-12-18
 - **ที่มา:** แปลงกติกา 8 ข้อใน README เป็น grammar แบบ shell (ไว้วางใน skill ของ plugin หรือ custom instructions)
+- **Plugin ที่ใช้จริง:** `work-rules` — ID `plugins_6b2562fb7ae0819180b49593be3b217a` — v1.1.0 (2026-12-18, read-back verified)
+- **ยังซ้ำ:** มี `work-rules` อีก 1 ตัว (คนละ ID) — ลบผ่าน https://chatgpt.com/plugins → Personal → ••• (Plugin Creator ไม่มี tool ลบ)
 
 ## หลักการ
 
