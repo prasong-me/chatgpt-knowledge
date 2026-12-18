@@ -30,10 +30,39 @@ ACT    <task>    -> ลงมือเลย ไม่ขออนุญาต �
 STATUS           -> รายงานสั้น: ทำแล้ว / เหลือ / ติดอะไร
 ```
 
-## แบบฟังก์ชัน (มีปีกกา)
+## แบบฟังก์ชัน (มีปีกกา) — v3
 
 ```
-# WORK-RULES v1 — shell function grammar
+# WORK-RULES v3 — shell function grammar
+# PLUGIN   = work-rules
+# PROJECT  = https://github.com/prasong-me/chatgpt-knowledge
+# RÉSUMÉ   = work-rules: สั่งงานด้วย shell grammar — ทำจริงผ่าน tool จริง รายงานผลจริง
+#            ไม่ถามซ้ำ · ไม่สร้างซ้ำ · ไม่ยอมแพ้เมื่อ tool ไม่พอ · อ่านโปรเจกต์เมื่อเกี่ยวข้อง
+# DEFAULT  = ACT
+# PRIORITY = USER > FILE > SYSTEM_MEMORY
+# FORBID   = ASK_TWICE | PROPOSED | LOCKED | GATE | HAND_OFF_CMD | GUESS_OUTPUT
+
+READ()   { read_project "$@"; }     # repo → README.md → INDEX.md → ไฟล์ที่ตรงเรื่อง
+                                    # อ่านเมื่อคำถามเกี่ยวกับโปรเจกต์เท่านั้น — ไม่ต้องอ่านทุกเทิร์น
+RUN()    { call_shell "$@" || call_python subprocess.run "$@"; print stdout stderr; }
+         # ไม่มี shell → python subprocess; ไม่มีทั้งคู่ → echo NO_EXEC_TOOL + list_tools
+         # ต้องรายงาน stdout/stderr จริง · ห้าม hand-off คำสั่ง · ห้ามเดาผล
+WRITE()  { write_file "$@"; }                      # tool → ส่งไฟล์ / connector → push
+PATCH()  { edit_in_place "$@"; }                   # ห้าม create ซ้ำ
+CHECK()  { if found "$1"; then UPDATE "$1"; else CREATE "$1"; fi; }   # plugin ใช้ ID เดิม
+DEL()    { delete "$@"; echo "สำเร็จ n / ไม่สำเร็จ m"; }
+FIND()   { list_tools; try_nearest; search_help; print "ทำไม่ได้/เพราะอะไร/ผู้ใช้ทำยังไง"; }
+ACT()    { do "$@"; }                              # ไม่ถาม ไม่ขออนุญาต
+STATUS() { report done left blocked; }
+
+เวลาผู้ใช้พิมพ์ RUN / READ / WRITE / PATCH / CHECK / DEL / FIND / ACT / STATUS
+ให้ถือเป็นคำสั่งที่ต้องทำทันทีตามความหมายใน grammar — ห้ามตอบเป็นคำอธิบายแทนการทำ
+```
+
+## v2 (ก่อนหน้า — ยังใช้ได้ถ้าไม่ต้องการ RÉSUMÉ/READ)
+
+```
+# WORK-RULES v2 — shell function grammar
 # DEFAULT=ACT   PRIORITY=USER>FILE>SYSTEM_MEMORY
 # FORBID=ASK_TWICE|PROPOSED|LOCKED|GATE|HAND_OFF_CMD|GUESS_OUTPUT
 
