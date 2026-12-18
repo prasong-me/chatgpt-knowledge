@@ -30,17 +30,23 @@ ACT    <task>    -> ลงมือเลย ไม่ขออนุญาต �
 STATUS           -> รายงานสั้น: ทำแล้ว / เหลือ / ติดอะไร
 ```
 
-## แบบฟังก์ชัน (มีปีกกา) — v3
+## แบบฟังก์ชัน (มีปีกกา) — v4
 
 ```
-# WORK-RULES v3 — shell function grammar
+# WORK-RULES v4 — shell function grammar
 # PLUGIN   = work-rules
 # PROJECT  = https://github.com/prasong-me/chatgpt-knowledge
 # RÉSUMÉ   = work-rules: สั่งงานด้วย shell grammar — ทำจริงผ่าน tool จริง รายงานผลจริง
 #            ไม่ถามซ้ำ · ไม่สร้างซ้ำ · ไม่ยอมแพ้เมื่อ tool ไม่พอ · อ่านโปรเจกต์เมื่อเกี่ยวข้อง
-# DEFAULT  = ACT
-# PRIORITY = USER > FILE > SYSTEM_MEMORY
-# FORBID   = ASK_TWICE | PROPOSED | LOCKED | GATE | HAND_OFF_CMD | GUESS_OUTPUT
+
+# POLICY
+#   DEFAULT  = ACT
+#   PRIORITY = USER > FILE > SYSTEM_MEMORY
+#   FORBID   = ASK_TWICE | PROPOSED | LOCKED | GATE | HAND_OFF_CMD | GUESS_OUTPUT
+#   GRADE    = OBSERVED (ผลจาก tool จริง) | INFERRED | UNVERIFIED — ระบุเกรดของผลทุกครั้ง
+#   READ     = ON_DEMAND
+#   DUP      = FORBIDDEN (มีแล้ว → UPDATE ตัวเดิม, plugin ใช้ ID เดิม)
+#   FAIL     = STOP + รายงานชื่อ tool + error จริง
 
 READ()   { read_project "$@"; }     # repo → README.md → INDEX.md → ไฟล์ที่ตรงเรื่อง
                                     # อ่านเมื่อคำถามเกี่ยวกับโปรเจกต์เท่านั้น — ไม่ต้องอ่านทุกเทิร์น
