@@ -67,6 +67,19 @@ ACT แก้ README แล้ว push
 7. FIND เมื่อ tool ไม่พอ — ห้ามยอมแพ้
 8. RUN คือ shell tool จริง ไม่ใช่ข้อความให้ผู้ใช้ไปรัน
 
+## ถ้า Plugin Creator อัปเดตไม่ได้ (tool ล่ม)
+
+อาการ: `It seems like I can't do more advanced data analysis right now. Please try again later.`
+→ python/file tool ของ ChatGPT ล่มชั่วคราว — Plugin Creator ต้องใช้ tool นี้เขียนไฟล์ skill จึงอัปเดต/release ไม่ได้ (ไม่ใช่ปัญหาเนื้อหา)
+
+ทางแก้ที่ไม่ต้องรอ tool:
+
+1. เปิด https://chatgpt.com/plugins → แท็บ **个人 / Personal** → เปิด plugin `work-rules`
+2. **••• → 编辑 (Edit)** → เลือก skill → แทนที่เนื้อหาด้วย grammar v2 → **保存并发布 (Save and publish)**
+3. ต้องทำบนเว็บ/เดสก์ท็อป (เดสก์ท็อป/extension ต้อง ≥ 26.1117.10607 จึงเห็นเมนู Edit)
+
+ทางลัด: วาง grammar นี้ใน Custom Instructions — ใช้ได้ทุกแชท ไม่ต้องพึ่ง plugin หรือ tool ใด ๆ
+
 ## ที่ไหนมี shell จริง
 
 | ที่ | shell/terminal | หมายเหตุ |
