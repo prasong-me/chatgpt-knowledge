@@ -1,0 +1,16 @@
+{
+  "suite": "R24_EFFECT_RESERVATION_LAB",
+  "status": "PASS",
+  "threads": 8,
+  "cases": {
+    "one_reservation": true,
+    "seven_in_flight": true,
+    "expired_in_doubt": "OWNER_RECONCILE",
+    "completed_exact_retry_after_expiry": "REUSE",
+    "same_key_different_payload": "CONFLICT",
+    "scope_separation": "RESERVED",
+    "repeat_completion": true,
+    "different_receipt": "RECEIPT_CONFLICT",
+    "capacity_no_silent_eviction": "CAPACITY_RECONCILE"
+  }
+}
