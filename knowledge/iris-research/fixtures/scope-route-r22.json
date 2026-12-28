@@ -1,0 +1,17 @@
+{
+  "suite": "R22_POST_AUTH_ROUTE_MODEL",
+  "status": "PASS",
+  "cases": {
+    "read": "ACTIONS_SCOPED_READ",
+    "write_ledger": "ACTIONS_ROUTE_DENIED",
+    "wrong_scope": "ACTIONS_ROUTE_DENIED",
+    "extra_path": "ACTIONS_ROUTE_DENIED",
+    "unverified": "ACTIONS_AUTH_FAILED",
+    "ambiguous": "AMBIGUOUS_AUTH",
+    "ck_read": "ACTIONS_SCOPED_READ",
+    "ck_write": "CK_BOUND_ROUTE_RECONCILE_PRIOR",
+    "ck_wrong_run": "CK_BINDING_DENIED",
+    "legacy": "LEGACY_AUTHENTICATED_SCOPE_UNBOUND_CONTINUE_EXISTING_HANDLER",
+    "legacy_invalid": "RUNTIME_AUTH_FAILED"
+  }
+}
