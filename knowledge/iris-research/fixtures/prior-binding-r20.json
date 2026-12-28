@@ -1,0 +1,11 @@
+{
+  "classification": "PUBLIC_LAB_ONLY",
+  "prior_receipt_sha256": "75bb2da2dfb2779417cc9f2b4f2431c1bce5187daf9083aea23d81609408df46",
+  "artifact_sha256": "0961a877d1e33b1c968d414eab06400d07b33687ce67adc8c00d60a6de21e908",
+  "pae_sha256": "0cc9d714852297465e2fab7f60e656015dd11abe1d4e543ad6c1bd15e9205fdc",
+  "keyid": "origin-lab",
+  "role": "artifact_producer",
+  "scope": "s1",
+  "public_key_spki_b64": "MCowBQYDK2VwAyEA5n1SCtmqqgMX2BJ84UEtHpsBZAkhvRMpZBq1GOK+Mr8=",
+  "source": "R17 public signature and R19 exact observed fixture; fixture-only binding, no owner authority"
+}
