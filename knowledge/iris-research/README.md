@@ -17,3 +17,4 @@
 * [2026-12-29 — Single-trip RLS epoch read, strict Uint8Array scanner and early-cutoff projection atoms](2026-12-29-rls-epoch-read-uint8-scanner-early-cutoff.md)
 * [2026-12-29 — Streaming 5.56MB JSON scanner, SECURITY INVOKER RLS harness and 120-node DAG cycle/GC](2026-12-29-streaming-scanner-invoker-rls-cycle-gc.md)
 * [2026-12-29 — Single-pass SHA-256 maxRSS, 2-session RLS CI harness and Swift scalar chunk reader](2026-12-29-single-pass-sha256-rls-ci-swift-reader.md)
+* [2026-12-29 — End-to-end 20MB stream maxRSS benchmark, ephemeral Postgres CI suite and Swift state machine](2026-12-29-e2e-stream-20mb-pg-ci-swift-fsm.md)
