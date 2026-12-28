@@ -1,0 +1,83 @@
+{
+  "suite": "test_policy_reeval",
+  "observations": [
+    {
+      "schema": "iris.research.policy-reevaluation/v1",
+      "classification": "PUBLIC_LAB_ONLY",
+      "attempt_id": "lab-attempt-1",
+      "evaluated_at": "2026-12-29T00:00:00Z",
+      "was_derived_from": {
+        "prior_receipt_sha256": "75bb2da2dfb2779417cc9f2b4f2431c1bce5187daf9083aea23d81609408df46",
+        "binding_sha256": "2a7f1ae1a1982fb703c6fca35a4472d8a139736259d2e457c3c7d4aa5dcc019e"
+      },
+      "reused_artifact": {
+        "artifact_sha256": "0961a877d1e33b1c968d414eab06400d07b33687ce67adc8c00d60a6de21e908",
+        "pae_sha256": "0cc9d714852297465e2fab7f60e656015dd11abe1d4e543ad6c1bd15e9205fdc",
+        "source_wire_digest": "sha-256=:s0AtrHePXL+NeckbkZv++N6cVp/LHrItnOueEImPMbw=:",
+        "redecoded_wire": false,
+        "signature_reverified": false
+      },
+      "policy_pin": {
+        "sha256": "9909a566d444cfee81014ef447a58b1cf93c4498e385336911387e834d5269dc",
+        "policy_version": 1
+      },
+      "key_eval": {
+        "keyid": "origin-lab",
+        "role": "artifact_producer",
+        "scope": "s1",
+        "known": true,
+        "trusted": true,
+        "policy_version": 1,
+        "policy_digest": "9909a566d444cfee81014ef447a58b1cf93c4498e385336911387e834d5269dc",
+        "reason": "lab_policy_match",
+        "atIso": "2026-12-29T00:00:00Z"
+      },
+      "prior_signature_valid": true,
+      "owner_authority": null,
+      "http_signature_valid": null,
+      "snapshot_task_key": null,
+      "outcome": "LAB_POLICY_MATCH",
+      "observation_id": "lab-reeval:7bc6faee60a9491ec71e6ff2869923d4e072529490b45da8deb976f4957d25a9"
+    },
+    {
+      "schema": "iris.research.policy-reevaluation/v1",
+      "classification": "PUBLIC_LAB_ONLY",
+      "attempt_id": "lab-attempt-2",
+      "evaluated_at": "2026-12-29T00:00:00Z",
+      "was_derived_from": {
+        "prior_receipt_sha256": "75bb2da2dfb2779417cc9f2b4f2431c1bce5187daf9083aea23d81609408df46",
+        "binding_sha256": "2a7f1ae1a1982fb703c6fca35a4472d8a139736259d2e457c3c7d4aa5dcc019e"
+      },
+      "reused_artifact": {
+        "artifact_sha256": "0961a877d1e33b1c968d414eab06400d07b33687ce67adc8c00d60a6de21e908",
+        "pae_sha256": "0cc9d714852297465e2fab7f60e656015dd11abe1d4e543ad6c1bd15e9205fdc",
+        "source_wire_digest": "sha-256=:s0AtrHePXL+NeckbkZv++N6cVp/LHrItnOueEImPMbw=:",
+        "redecoded_wire": false,
+        "signature_reverified": false
+      },
+      "policy_pin": {
+        "sha256": "9ce9ee37170e8b813dc49a7fd79417733bbc76a43178577fed4729f54e43b14b",
+        "policy_version": 2
+      },
+      "key_eval": {
+        "keyid": "origin-lab",
+        "role": "artifact_producer",
+        "scope": "s1",
+        "known": true,
+        "trusted": false,
+        "policy_version": 2,
+        "policy_digest": "9ce9ee37170e8b813dc49a7fd79417733bbc76a43178577fed4729f54e43b14b",
+        "reason": "revoked"
+      },
+      "prior_signature_valid": true,
+      "owner_authority": null,
+      "http_signature_valid": null,
+      "snapshot_task_key": null,
+      "outcome": "SIGNATURE_VALID_POLICY_REJECTED",
+      "observation_id": "lab-reeval:6686f40ef875dfa2874c7533d9377bce6fad04549cd30c594f734053a36a3417"
+    }
+  ],
+  "retry_same_id": true,
+  "altered_prior_rejected": true,
+  "status": "PASS"
+}
