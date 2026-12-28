@@ -12,3 +12,4 @@
 * [2026-12-29 — Hybrid Git+Postgres manifests, raw duplicate-key guards and auth-fresh reuse](2026-12-29-hybrid-manifests-raw-dupkeys-auth-fresh-reuse.md)
 * [2026-12-29 — Per-scope ACL epochs, JS raw JSON scanner benchmark and cross-scope delta graph](2026-12-29-acl-epochs-js-raw-scanner-delta-graph.md)
 * [2026-12-29 — Single-trip RLS epoch read, strict Uint8Array scanner and early-cutoff projection atoms](2026-12-29-rls-epoch-read-uint8-scanner-early-cutoff.md)
+* [2026-12-29 — Streaming 5.56MB JSON scanner, SECURITY INVOKER RLS harness and 120-node DAG cycle/GC](2026-12-29-streaming-scanner-invoker-rls-cycle-gc.md)
