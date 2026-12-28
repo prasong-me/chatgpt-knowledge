@@ -1,0 +1,17 @@
+import fs from "node:fs";import path from "node:path";import crypto from "node:crypto";import assert from "node:assert/strict";
+import {fileURLToPath} from "node:url";import {reevaluatePolicy} from "./policy_reeval.mjs";
+const dir=path.dirname(fileURLToPath(import.meta.url)),read=n=>fs.readFileSync(path.join(dir,n));
+const hash=b=>crypto.createHash("sha256").update(b).digest("hex");
+const prior=read("transport-receipt-r19.json"),binding=read("prior-binding-r20.json"),p1=read("key-trust-policy-r19.json"),p2=read("key-trust-policy-r20-revoked.json");
+const pinned=process.argv[2]; if(!pinned)throw Error("Pass expected binding SHA-256 from research chapter");
+const base={priorReceiptBytes:prior,priorBindingBytes:binding,expectedBindingSha:pinned,atIso:"2026-12-29T00:00:00Z"};
+const a=reevaluatePolicy({...base,newPolicyBytes:p1,attemptId:"lab-attempt-1"});
+const b=reevaluatePolicy({...base,newPolicyBytes:p2,attemptId:"lab-attempt-2"});
+assert.equal(a.outcome,"LAB_POLICY_MATCH");assert.equal(b.outcome,"SIGNATURE_VALID_POLICY_REJECTED");
+assert.equal(b.key_eval.reason,"revoked");
+assert.equal(a.reused_artifact.artifact_sha256,b.reused_artifact.artifact_sha256);assert.notEqual(a.policy_pin.sha256,b.policy_pin.sha256);assert.notEqual(a.observation_id,b.observation_id);
+assert.equal(a.owner_authority,null);assert.equal(b.owner_authority,null);
+assert.equal(a.reused_artifact.redecoded_wire,false);assert.equal(b.reused_artifact.signature_reverified,false);
+assert.deepEqual(a,reevaluatePolicy({...base,newPolicyBytes:p1,attemptId:"lab-attempt-1"}));
+assert.throws(()=>reevaluatePolicy({...base,priorReceiptBytes:Buffer.concat([prior,Buffer.from(" ")]),newPolicyBytes:p1,attemptId:"bad"}),/PRIOR_BINDING_MISMATCH/);
+console.log(JSON.stringify({suite:"test_policy_reeval",observations:[a,b],retry_same_id:true,altered_prior_rejected:true,status:"PASS"},null,2));
