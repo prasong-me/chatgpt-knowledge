@@ -22,3 +22,4 @@
 * [2026-12-29 — Zero-sleep PG FIFO handshake, RFC 8259 primitive FSM and Python/Node golden corpus](2026-12-29-pg-fifo-handshake-rfc8259-fsm-golden-corpus.md)
 * [2026-12-29 — Cross-runtime Ed25519 DSSE verify, RFC 9421 gzip proxy mutation and golden-corpus-r17](2026-12-29-ed25519-dsse-rfc9421-proxy-golden-r17.md)
 * [2026-12-29 — RFC 9530 coded representation, Swift SPKI adapter and runnable corpus verifiers](2026-12-29-rfc9530-coded-repr-swift-spki-verifiers.md)
+* [2026-12-29 — Key-role trust policy and representation-aware receipt (R19)](2026-12-29-key-trust-policy-transport-receipt-swift-cli.md)
