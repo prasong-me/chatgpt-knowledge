@@ -1,0 +1,36 @@
+{
+  "schema": "iris.research.native-delivery-contract/v1",
+  "status": "SOURCE_GROUNDED_CANDIDATE_UNEXECUTED",
+  "source_handoff_sha256": "470c959779f4ae43d91b68ddea2680ccb393bd98edef7378dd2b38db7cc0d7bf",
+  "payload": {
+    "file_backed": true,
+    "source_type": "iris.transport-receipt/v1",
+    "owner_authority": null,
+    "snapshot_task_key": null,
+    "receipt_ingress": "NOT_ESTABLISHED_FOR_NATIVE_RECEIPT",
+    "scope_binding": "EXISTING_OWNER_ROUTE_AND_CALLER_AUTHORITY"
+  },
+  "client": {
+    "app_intent": "ONE_SHOT_ENQUEUE_NOT_COMPLETED_DELIVERY",
+    "urlsession": "BACKGROUND_SESSION_STABLE_ID_AND_UPLOAD_FROM_DURABLE_FILE",
+    "system_termination": "RECREATE_SESSION_WITH_SAME_IDENTIFIER_AND_HANDLE_EVENTS",
+    "user_force_quit": "TRANSFER_MAY_BE_CANCELLED",
+    "transfer_completion": "DELEGATE_HTTP_STATUS_AND_RESPONSE_BODY",
+    "confirmed_delivery": "OWNER_READBACK_MATCHED_TO_ORIGINAL_REQUEST_AND_RECEIPT",
+    "retry_when_unknown": "RECONCILE_EXISTING_OWNER_RESULT_FIRST"
+  },
+  "existing_routes": [
+    {"method":"GET","path":"/ledger/{scope}","capability":"READ_ONLY_VERIFIED_WINDOW","source_status":"EXISTING_SOURCE_OBSERVED"},
+    {"method":"GET/POST","path":"/ck-checkpoints/{scope}","capability":"CK_CHECKPOINT_ONLY_EXISTING_CONTRACT","source_status":"EXISTING_SOURCE_OBSERVED"}
+  ],
+  "application_binding": {
+    "gateway_url": "APP_OWNED_CONFIGURATION_NOT_INTENT_PARAMETER",
+    "credential": "HOST_SUPPLIED_EXISTING_ROUTE_SCOPED_IDENTITY_NO_SECRET_IN_ARTIFACT",
+    "do_not_infer": ["arbitrary receipt POST endpoint", "native client allowed to use GitHub OIDC identity", "enqueue equals delivered", "CK storage is generic receipt storage"]
+  },
+  "references": [
+    "https://developer.apple.com/documentation/foundation/downloading-files-in-the-background",
+    "https://developer.apple.com/documentation/appintents/appintent",
+    "https://developer.apple.com/documentation/appintents/creating-your-first-app-intent"
+  ]
+}
