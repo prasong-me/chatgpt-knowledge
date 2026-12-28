@@ -24,3 +24,4 @@
 * [R21 — Exact duplicate receipt, scoped gateway and native gzip adapter](2026-12-29-duplicate-adapter-gateway-auth-swift-cshim.md)
 * [R22 — Historical membership, post-auth routing and reusable C gzip library](2026-12-29-exact-lookup-scope-auth-c-gzip-lib.md)
 * [R23 — Incremental frontier extension, scoped JWT and in-process Swift bridge](2026-12-29-incremental-frontier-scoped-jwt-swift-inprocess.md)
+* [R24 — Paged frontier resume, effect receipt reservation and integration packet](2026-12-29-paged-resume-effect-reservation-integration-packet.md)
