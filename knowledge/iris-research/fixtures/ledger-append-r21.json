@@ -1,0 +1,116 @@
+{
+  "cases": {
+    "event_conflict": {
+      "entry_hash": null,
+      "event_type": "other",
+      "evidence_id": "x",
+      "outcome": "EVIDENCE_ID_CONFLICT",
+      "payload_sha256": "ad19e2225149019cd6ee6a568fbb3fdbbf79845364dd121ba02814367f533fa4",
+      "reason": "SAME_ID_DIFFERENT_SCOPE_EVENT_OR_PAYLOAD",
+      "schema": "iris.ledger-append-receipt/v1",
+      "scope_id": "fixture"
+    },
+    "http_append": {
+      "entry_hash": "03b42680a26f7b52b64e0db0ea70cadbf7314b0c22e45ecbf725eb0660843523",
+      "event_type": "test",
+      "evidence_id": "x",
+      "outcome": "APPENDED",
+      "payload_sha256": "ad19e2225149019cd6ee6a568fbb3fdbbf79845364dd121ba02814367f533fa4",
+      "reason": "NEW_ENTRY_WRITTEN",
+      "schema": "iris.ledger-append-receipt/v1",
+      "scope_id": "fixture"
+    },
+    "http_conflict": {
+      "entry_hash": null,
+      "event_type": "different",
+      "evidence_id": "x",
+      "outcome": "EVIDENCE_ID_CONFLICT",
+      "payload_sha256": "ad19e2225149019cd6ee6a568fbb3fdbbf79845364dd121ba02814367f533fa4",
+      "reason": "SAME_ID_DIFFERENT_SCOPE_EVENT_OR_PAYLOAD",
+      "schema": "iris.ledger-append-receipt/v1",
+      "scope_id": "fixture"
+    },
+    "http_retry": {
+      "entry_hash": "03b42680a26f7b52b64e0db0ea70cadbf7314b0c22e45ecbf725eb0660843523",
+      "event_type": "test",
+      "evidence_id": "x",
+      "outcome": "IDEMPOTENT_REUSED",
+      "payload_sha256": "ad19e2225149019cd6ee6a568fbb3fdbbf79845364dd121ba02814367f533fa4",
+      "reason": "EXACT_SCOPE_EVENT_PAYLOAD_MATCH",
+      "schema": "iris.ledger-append-receipt/v1",
+      "scope_id": "fixture"
+    },
+    "local_append": {
+      "entry_hash": "03b42680a26f7b52b64e0db0ea70cadbf7314b0c22e45ecbf725eb0660843523",
+      "event_type": "test",
+      "evidence_id": "x",
+      "outcome": "APPENDED",
+      "payload_sha256": "ad19e2225149019cd6ee6a568fbb3fdbbf79845364dd121ba02814367f533fa4",
+      "reason": "NEW_ENTRY_WRITTEN",
+      "schema": "iris.ledger-append-receipt/v1",
+      "scope_id": "fixture"
+    },
+    "local_retry": {
+      "entry_hash": "03b42680a26f7b52b64e0db0ea70cadbf7314b0c22e45ecbf725eb0660843523",
+      "event_type": "test",
+      "evidence_id": "x",
+      "outcome": "IDEMPOTENT_REUSED",
+      "payload_sha256": "ad19e2225149019cd6ee6a568fbb3fdbbf79845364dd121ba02814367f533fa4",
+      "reason": "EXACT_SCOPE_EVENT_PAYLOAD_MATCH",
+      "schema": "iris.ledger-append-receipt/v1",
+      "scope_id": "fixture"
+    },
+    "old_id_outside_window": {
+      "entry_hash": null,
+      "event_type": "test",
+      "evidence_id": "x",
+      "outcome": "DUPLICATE_UNRESOLVED",
+      "payload_sha256": "ad19e2225149019cd6ee6a568fbb3fdbbf79845364dd121ba02814367f533fa4",
+      "reason": "EXACT_ENTRY_NOT_VISIBLE",
+      "schema": "iris.ledger-append-receipt/v1",
+      "scope_id": "fixture"
+    },
+    "payload_conflict": {
+      "entry_hash": null,
+      "event_type": "test",
+      "evidence_id": "x",
+      "outcome": "EVIDENCE_ID_CONFLICT",
+      "payload_sha256": "a390e5efd10c06484e325ceb01313e18e0d64442ca964af0d085877de1b803a9",
+      "reason": "SAME_ID_DIFFERENT_SCOPE_EVENT_OR_PAYLOAD",
+      "schema": "iris.ledger-append-receipt/v1",
+      "scope_id": "fixture"
+    },
+    "raw_rpc_new": {
+      "entry_hash": "421db7869d571b67dbc3a6fbcb2308b9dc8c0602d1a0f400e78457921af2f6d4",
+      "event_type": "test",
+      "evidence_id": "y",
+      "outcome": "APPENDED",
+      "payload_sha256": "957b10d8d9baadd2d69ccdfd08a380fe4b6c958565c6ef3c14b79686d2a28634",
+      "reason": "NEW_ENTRY_WRITTEN",
+      "schema": "iris.ledger-append-receipt/v1",
+      "scope_id": "fixture"
+    },
+    "raw_rpc_retry": {
+      "entry_hash": "03b42680a26f7b52b64e0db0ea70cadbf7314b0c22e45ecbf725eb0660843523",
+      "event_type": "test",
+      "evidence_id": "x",
+      "outcome": "IDEMPOTENT_REUSED",
+      "payload_sha256": "ad19e2225149019cd6ee6a568fbb3fdbbf79845364dd121ba02814367f533fa4",
+      "reason": "EXACT_SCOPE_EVENT_PAYLOAD_MATCH",
+      "schema": "iris.ledger-append-receipt/v1",
+      "scope_id": "fixture"
+    },
+    "scope_mismatch": {
+      "entry_hash": null,
+      "event_type": "test",
+      "evidence_id": "x",
+      "outcome": "SCOPE_MISMATCH",
+      "payload_sha256": "ad19e2225149019cd6ee6a568fbb3fdbbf79845364dd121ba02814367f533fa4",
+      "reason": "LEDGER_SCOPE_BINDING_MISMATCH",
+      "schema": "iris.ledger-append-receipt/v1",
+      "scope_id": "else"
+    }
+  },
+  "scope": "LOCAL_SOURCE_AND_HTTP_CONTRACT_FIXTURE_ONLY",
+  "status": "PASS"
+}
