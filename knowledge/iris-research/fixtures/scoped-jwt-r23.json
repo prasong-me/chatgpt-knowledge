@@ -1,0 +1,24 @@
+{
+  "suite": "SCOPED_JWT_LAB_R23",
+  "status": "PASS",
+  "algorithm": "Ed25519",
+  "replay_protection": "UNIMPLEMENTED; jti presence != single use",
+  "cases": {
+    "valid": "SCOPED_READ",
+    "ck": "CK_RECONCILE_PRIOR",
+    "ck_wrong_work": "CK_BINDING_DENIED",
+    "wrong_scope": "ROUTE_DENIED",
+    "wrong_route": "ROUTE_DENIED",
+    "wrong_subject": "VERIFY:IDENTITY",
+    "wrong_role": "VERIFY:PRINCIPAL_SCOPE_ROLE",
+    "wrong_issuer": "VERIFY:IDENTITY",
+    "wrong_audience": "VERIFY:IDENTITY",
+    "expired": "VERIFY:TIME",
+    "future": "VERIFY:TIME",
+    "wrong_key": "VERIFY:SIGNATURE",
+    "wrong_alg": "VERIFY:HEADER_POLICY",
+    "wrong_typ": "VERIFY:HEADER_POLICY",
+    "extra_header": "VERIFY:HEADER_POLICY",
+    "wrong_kid": "VERIFY:KEY"
+  }
+}
