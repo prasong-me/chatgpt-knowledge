@@ -1,0 +1,22 @@
+{
+  "suite": "R23_FRONTIER_EXTENSION_LAB",
+  "status": "PASS",
+  "prior_count": 130,
+  "new_count": 140,
+  "suffix_checked": 10,
+  "prior_pin": "de5d55d6ecc3884e22d8a5939802ba7345cd9fd1a5c07fabeeaa8b2e08ffc25f",
+  "new_lab_pin": "f7e7c3ccf254930b3999d9b51a8a35586776c74af0877bee3550118bd6445705",
+  "cases": {
+    "suffix_equals_full": true,
+    "old_member_preserved": true,
+    "empty_exact_anchor": true,
+    "missing_suffix": "COUNT_MISMATCH",
+    "bad_scope": "SCOPE_MISMATCH",
+    "empty_wrong_anchor": "ANCHOR_MISMATCH",
+    "rewritten_prefix_index": "PIN_MISMATCH",
+    "cross_boundary_duplicate": "DUPLICATE_ID",
+    "broken_predecessor": "CHAIN",
+    "bad_head": "ANCHOR_MISMATCH",
+    "reordered": "CHAIN"
+  }
+}
