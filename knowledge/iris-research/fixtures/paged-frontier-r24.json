@@ -1,0 +1,26 @@
+{
+  "suite": "R24_PAGED_FRONTIER_LAB",
+  "status": "PASS",
+  "prefix": 100,
+  "suffix": 1150,
+  "pages": [
+    300,
+    250,
+    400,
+    200
+  ],
+  "final_lab_manifest_pin": "ac91ef6023e90c820c083566ba1bd9c17fa1b046b8d9540c2fdda028d1ceece0",
+  "cases": {
+    "missing_page": "CHAIN",
+    "empty_page": "PAGE_LENGTH_OR_COMPLETE",
+    "over_page_bound": "PAGE_LENGTH_OR_COMPLETE",
+    "late_bad_row_atomic_rollback": "CHAIN",
+    "partial_not_complete": true,
+    "resume_serialized_cursor": true,
+    "rewritten_resume": "CURSOR_PIN",
+    "duplicate_page": "ORDER",
+    "reordered_page": "CHAIN",
+    "final_equals_full_manifest": true,
+    "already_complete": "PAGE_LENGTH_OR_COMPLETE"
+  }
+}
