@@ -1,0 +1,51 @@
+{
+  "child_exit_without_ack": 19,
+  "classification": "PUBLIC_LAB_ONLY",
+  "handoff_unchanged": true,
+  "historical_lookup": {
+    "entry_hash": "40cf40c97f3178c9bf7fc34e4f5026f275ae8a7c5c5421a62e6d24ab0fd930a1",
+    "evidence_id": "x",
+    "owner_file_sha256": "3a3cd302c38ff3a21dfc354cc55fa008296287512922da990664627395d02c25",
+    "rows": 101,
+    "scope_id": "fixture",
+    "status": "EXISTING_PINNED_LAB_ENTRY"
+  },
+  "owner_unchanged": true,
+  "prior_observation": {
+    "byte_count": 4207,
+    "classification": "PUBLIC_LAB_ONLY",
+    "delivery_id": "lab-r27-handoff-001",
+    "input_downstream_sha256": "845742edfd36f48a0f02909b057f193fdfc52680f84e8927bc08607e0b4ec6f6",
+    "owner_authority": null,
+    "recipient": "isolated-file-recipient",
+    "schema": "iris.research.delivery-observation/v1",
+    "snapshot_task_key": null,
+    "state": "PERSISTED_ACK_UNKNOWN"
+  },
+  "production_delivery": null,
+  "recipient_bytes_sha256": "845742edfd36f48a0f02909b057f193fdfc52680f84e8927bc08607e0b4ec6f6",
+  "recipient_receipt": {
+    "byte_count": 4207,
+    "classification": "PUBLIC_LAB_ONLY",
+    "delivery_id": "lab-r27-handoff-001",
+    "input_downstream_sha256": "845742edfd36f48a0f02909b057f193fdfc52680f84e8927bc08607e0b4ec6f6",
+    "owner_authority": null,
+    "recipient": "isolated-file-recipient",
+    "schema": "iris.research.recipient-receipt/v1",
+    "status": "RECEIVED_EXACT_BYTES_LOCAL"
+  },
+  "recovered_observation": {
+    "byte_count": 4207,
+    "classification": "PUBLIC_LAB_ONLY",
+    "delivery_id": "lab-r27-handoff-001",
+    "input_downstream_sha256": "845742edfd36f48a0f02909b057f193fdfc52680f84e8927bc08607e0b4ec6f6",
+    "owner_authority": null,
+    "recipient": "isolated-file-recipient",
+    "recipient_receipt_sha256": "afdf1ae6a95677fd4f68409e494e8516f0bd1779a9d2d473b9deaebcd6fe39b5",
+    "schema": "iris.research.delivery-observation/v1",
+    "snapshot_task_key": null,
+    "state": "LOCAL_DELIVERY_CONFIRMED_BY_BOUND_READBACK"
+  },
+  "repeat_thread_accepts": 8,
+  "schema": "iris.research.delivery-recovery-run/v1"
+}
