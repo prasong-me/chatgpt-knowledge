@@ -30,3 +30,4 @@
 * [R24 — Paged frontier resume, effect receipt reservation and integration packet](2026-12-29-paged-resume-effect-reservation-integration-packet.md)
 * [R25 — Persisted receipt composition and parallel handoff packet](2026-12-29-persisted-receipt-composition-handoff.md)
 * [R26 — Owner-read continuation, historical receipt and native delivery contract](2026-12-29-owner-read-handoff-native-delivery.md)
+* [R27 — File-backed delivery recovery, exact lookup and native observation](2026-12-29-file-delivery-recovery-exact-lookup-native-contract.md)
