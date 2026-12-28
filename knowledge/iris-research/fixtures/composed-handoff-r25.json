@@ -1,0 +1,108 @@
+{
+  "schema": "iris.research.composed-handoff/v1",
+  "classification": "PUBLIC_LAB_ONLY",
+  "source_pins": {
+    "golden-corpus-r16.json": "a9691907cb0b5fc58507c2ab990b5fccc7a341deb593d8e12c41cc9b0a8fddeb",
+    "golden-corpus-r17.json": "cd5a00f47626669197c092513f345a6695c697f924f1a17c0b3f21bc7144b03b",
+    "transport-receipt-r19.json": "75bb2da2dfb2779417cc9f2b4f2431c1bce5187daf9083aea23d81609408df46",
+    "policy-reeval-r20.json": "841c9a82a389d13e0a9a6cdd1634a5b6834037d2e004d17d95b71c30ca1482af",
+    "ledger-append-r21.json": "9d19478b1e1f1239c199a066174c09d6196f03ba8a06b7853dac48f032aa795a",
+    "paged-frontier-r24.json": "5fa64bceac79de3b52cb729ded89375100c7380665af22303bbceab204707415",
+    "effect-reservation-r24.json": "a5cfb1459e5a1eefa1ab1905e087d9aaa226c5b675207acfb2c4983a7ad36721",
+    "IrisGzipReceipt.swift": "6a2ec4153503207ebe1c9c6ecca42d5ed1707cd76dbef8bc0525796f4494c41d",
+    "iris_gzip_strict.c": "7db4626d02b7d215c8e091589fa4ec6b55105d193171e18211eabc854902dd8a",
+    "iris_gzip_strict.h": "dfb6035c48d70293bd42da0b7fcf39df4632ab52714db1b695f36ae9721c874b"
+  },
+  "recomputed_upstream_crypto_or_gzip": false,
+  "owner_authority": null,
+  "snapshot_task_key": null,
+  "observations": [
+    {
+      "id": "lab-reeval:7bc6faee60a9491ec71e6ff2869923d4e072529490b45da8deb976f4957d25a9",
+      "scope": "s1",
+      "policy": {
+        "sha256": "9909a566d444cfee81014ef447a58b1cf93c4498e385336911387e834d5269dc",
+        "policy_version": 1
+      },
+      "outcome": "LAB_POLICY_MATCH"
+    },
+    {
+      "id": "lab-reeval:6686f40ef875dfa2874c7533d9377bce6fad04549cd30c594f734053a36a3417",
+      "scope": "s1",
+      "policy": {
+        "sha256": "9ce9ee37170e8b813dc49a7fd79417733bbc76a43178577fed4729f54e43b14b",
+        "policy_version": 2
+      },
+      "outcome": "SIGNATURE_VALID_POLICY_REJECTED"
+    }
+  ],
+  "independent_next": [
+    {
+      "stream": "transport_policy_lab",
+      "scope": "s1",
+      "input": "841c9a82a389d13e0a9a6cdd1634a5b6834037d2e004d17d95b71c30ca1482af",
+      "outcome": "SIGNATURE_VALID_POLICY_REJECTED",
+      "next": "RETAIN_OBSERVATIONS_CONSUME_WITH_POLICY_ID"
+    },
+    {
+      "stream": "append_fixture",
+      "scope": "fixture",
+      "input": "9d19478b1e1f1239c199a066174c09d6196f03ba8a06b7853dac48f032aa795a",
+      "outcome": "IDEMPOTENT_REUSED",
+      "next": "REUSE_PRIOR_RECEIPT",
+      "entry_hash": "03b42680a26f7b52b64e0db0ea70cadbf7314b0c22e45ecbf725eb0660843523"
+    },
+    {
+      "stream": "append_fixture_old_id",
+      "scope": "fixture",
+      "input": "9d19478b1e1f1239c199a066174c09d6196f03ba8a06b7853dac48f032aa795a",
+      "outcome": "DUPLICATE_UNRESOLVED",
+      "next": "LOOKUP_EXISTING_OWNER_ENTRY",
+      "effect_authorized": false
+    },
+    {
+      "stream": "frontier_lab",
+      "scope": "lab",
+      "input": "5fa64bceac79de3b52cb729ded89375100c7380665af22303bbceab204707415",
+      "outcome": "COMPLETE_FIXTURE",
+      "next": "REUSE_DERIVED_MANIFEST",
+      "manifest_pin": "ac91ef6023e90c820c083566ba1bd9c17fa1b046b8d9540c2fdda028d1ceece0"
+    },
+    {
+      "stream": "reservation_lab",
+      "scope": "lab",
+      "input": "a5cfb1459e5a1eefa1ab1905e087d9aaa226c5b675207acfb2c4983a7ad36721",
+      "outcome": "OWNER_RECONCILE",
+      "next": "OWNER_RECONCILE",
+      "effect_authorized": false
+    },
+    {
+      "stream": "apple_parity",
+      "scope": null,
+      "input": "cd5a00f47626669197c092513f345a6695c697f924f1a17c0b3f21bc7144b03b",
+      "outcome": "UNEXECUTED",
+      "next": "APPLE_PARITY_HANDOFF"
+    }
+  ],
+  "apple_parity_handoff": {
+    "status": "UNEXECUTED",
+    "inputs": {
+      "IrisGzipReceipt.swift": "6a2ec4153503207ebe1c9c6ecca42d5ed1707cd76dbef8bc0525796f4494c41d",
+      "iris_gzip_strict.c": "7db4626d02b7d215c8e091589fa4ec6b55105d193171e18211eabc854902dd8a",
+      "iris_gzip_strict.h": "dfb6035c48d70293bd42da0b7fcf39df4632ab52714db1b695f36ae9721c874b",
+      "golden-corpus-r17.json": "cd5a00f47626669197c092513f345a6695c697f924f1a17c0b3f21bc7144b03b"
+    },
+    "command": "cc -std=c11 -O2 -c iris_gzip_strict.c -o iris_gzip_strict.o && xcrun swiftc -D IRIS_CLI -import-objc-header iris_gzip_strict.h IrisGzipReceipt.swift iris_gzip_strict.o -lz -o IrisGzipReceipt && ./IrisGzipReceipt golden-corpus-r17.json",
+    "expected": {
+      "schema": "iris.transport-receipt/v1",
+      "source_wire_bytes": 81,
+      "source_wire_digest": "sha-256=:s0AtrHePXL+NeckbkZv++N6cVp/LHrItnOueEImPMbw=:",
+      "decoded_bytes": 80,
+      "decoded_artifact_sha256": "0961a877d1e33b1c968d414eab06400d07b33687ce67adc8c00d60a6de21e908",
+      "derived_pae_sha256": "0cc9d714852297465e2fab7f60e656015dd11abe1d4e543ad6c1bd15e9205fdc",
+      "dsse_signature_valid": true,
+      "owner_authority": null,
+      "http_signature_valid": null
+    }
+  }
+}
