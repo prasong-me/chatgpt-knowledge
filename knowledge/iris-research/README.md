@@ -11,3 +11,4 @@
 * [2026-12-29 — Coverage frontiers, cross-runtime byte contracts and stateless MCP](2026-12-29-coverage-frontiers-byte-contracts-stateless-mcp.md)
 * [2026-12-29 — Snapshot-bound inputs, discovery dependencies and selective result reuse](2026-12-29-snapshot-bound-inputs-selective-reuse.md)
 * [2026-12-29 — Partition frontiers, wire-byte envelopes and stateless MRTR handles](2026-12-29-partition-frontiers-wire-bytes-stateless-handles.md)
+* [2026-12-29 — Cross-language dCBOR/JCS, RFC 9421 transport signatures, CIMD/MRTR nonces and selective reuse](2026-12-29-dcbor-jcs-http-signatures-cimd-selective-reuse.md)
