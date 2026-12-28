@@ -1,0 +1,18 @@
+{
+  "suite": "R22_MEMBERSHIP_LAB",
+  "status": "PASS",
+  "rows": 130,
+  "head_hash": "e24ea98ca2a9ad57aa8ad96317f9c7d8689984e78274ff364e52486b12fe27ab",
+  "lab_manifest_pin": "890375e9415f75ba8eb6f5a091d51797d9da7e51c056d5421cbe2563f46b34e3",
+  "cases": {
+    "old_outside_snapshot_window": true,
+    "exact_old_member": "VERIFIED_PREFIX_MEMBER",
+    "no_member_proof": "SELF_HASH_VALID_PREFIX_UNPROVEN",
+    "rehashed_old_row": "MEMBERSHIP_MISMATCH",
+    "rewritten_index": "MEMBERSHIP_PIN_MISMATCH",
+    "corrupt_row": "ROW_HASH_MISMATCH",
+    "wrong_scope": "ROW_IDENTITY_MISMATCH",
+    "above_frontier": "ABOVE_FRONTIER",
+    "partial_prefix": "REJECTED"
+  }
+}
