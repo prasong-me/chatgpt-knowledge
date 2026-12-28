@@ -17,3 +17,4 @@
 * [2026-12-29 — End-to-end 20MB stream maxRSS benchmark, ephemeral Postgres CI suite and Swift state machine](2026-12-29-e2e-stream-20mb-pg-ci-swift-fsm.md)
 * [2026-12-29 — 20MB chunk sweep, strict JSON FSM and Single-Page IRIS Integration Map (R7–R14)](2026-12-29-chunk-sweep-strict-fsm-integration-map.md)
 * [2026-12-29 — Zero-sleep PG FIFO handshake, RFC 8259 primitive FSM and Python/Node golden corpus](2026-12-29-pg-fifo-handshake-rfc8259-fsm-golden-corpus.md)
+* [2026-12-29 — Cross-runtime Ed25519 DSSE verify, RFC 9421 gzip proxy mutation and golden-corpus-r17](2026-12-29-ed25519-dsse-rfc9421-proxy-golden-r17.md)
