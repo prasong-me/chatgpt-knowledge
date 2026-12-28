@@ -13,3 +13,4 @@
 * [2026-12-29 — Partition frontiers, wire-byte envelopes and stateless MRTR handles](2026-12-29-partition-frontiers-wire-bytes-stateless-handles.md)
 * [2026-12-29 — Cross-language dCBOR/JCS, RFC 9421 transport signatures, CIMD/MRTR nonces and selective reuse](2026-12-29-dcbor-jcs-http-signatures-cimd-selective-reuse.md)
 * [2026-12-29 — Hybrid Git+Postgres manifests, raw duplicate-key guards and auth-fresh reuse](2026-12-29-hybrid-manifests-raw-dupkeys-auth-fresh-reuse.md)
+* [2026-12-29 — Per-scope ACL epochs, JS raw JSON scanner benchmark and cross-scope delta graph](2026-12-29-acl-epochs-js-raw-scanner-delta-graph.md)
