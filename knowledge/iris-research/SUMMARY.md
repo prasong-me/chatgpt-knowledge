@@ -23,3 +23,4 @@
 * [2026-12-29 — Strict gzip decode, append-only policy reevaluation and existing owner ledger (R20)](2026-12-29-native-gzip-policy-reevaluation-owner-ledger.md)
 * [R21 — Exact duplicate receipt, scoped gateway and native gzip adapter](2026-12-29-duplicate-adapter-gateway-auth-swift-cshim.md)
 * [R22 — Historical membership, post-auth routing and reusable C gzip library](2026-12-29-exact-lookup-scope-auth-c-gzip-lib.md)
+* [R23 — Incremental frontier extension, scoped JWT and in-process Swift bridge](2026-12-29-incremental-frontier-scoped-jwt-swift-inprocess.md)
