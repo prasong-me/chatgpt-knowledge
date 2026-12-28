@@ -29,3 +29,4 @@
 * [R23 — Incremental frontier extension, scoped JWT and in-process Swift bridge](2026-12-29-incremental-frontier-scoped-jwt-swift-inprocess.md)
 * [R24 — Paged frontier resume, effect receipt reservation and integration packet](2026-12-29-paged-resume-effect-reservation-integration-packet.md)
 * [R25 — Persisted receipt composition and parallel handoff packet](2026-12-29-persisted-receipt-composition-handoff.md)
+* [R26 — Owner-read continuation, historical receipt and native delivery contract](2026-12-29-owner-read-handoff-native-delivery.md)
