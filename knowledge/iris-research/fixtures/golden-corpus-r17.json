@@ -1,0 +1,41 @@
+{
+  "contract": "iris.research.golden-corpus.r17",
+  "extends": "golden-corpus-r16.json",
+  "status": "EXPERIMENTAL_PUBLIC_LAB_ONLY; no trust anchor",
+  "dsse_ed25519": {
+    "payload_type": "application/vnd.in-toto+json",
+    "raw_bytes": 80,
+    "pae_bytes": 122,
+    "public_key_spki_b64": "MCowBQYDK2VwAyEA5n1SCtmqqgMX2BJ84UEtHpsBZAkhvRMpZBq1GOK+Mr8=",
+    "signature_b64": "5r1r9aKmPt+mk20PuEj9KgBLyCC0yyoAYeXoWOJcqHjZaoiy4EobBWcYjuJ2t0OSCzmC3PEFxKJdsPtz4a/CDw==",
+    "gemini_reported": {
+      "signer": "python-cryptography",
+      "verifier": "node-v18.20.4",
+      "valid": true,
+      "payload_mutated": false,
+      "type_mutated": false
+    },
+    "observed_verifier": {
+      "runtime": "v24.24.0",
+      "valid": true,
+      "payload_mutated": false,
+      "type_mutated": false
+    }
+  },
+  "http_representation": {
+    "origin_coding": "identity",
+    "origin_repr_and_content_digest": "sha-256=:CWGod9HjOxyWjUFOqwZADQezNofOZ63IwA1gpt4h6Qg=:",
+    "gzip_representation_b64": "H4sIAAAAAAAAA6tWSsrJTypWsqpWSslPLtZP1MtNUbJSKs5INDI1s0pMTFSq1VFKySxCqFCyikZSGluro1ScnF+QCtJkqFQLAEqkvHdQAAAA",
+    "gzip_bytes": 81,
+    "gzip_repr_and_content_digest": "sha-256=:s0AtrHePXL+NeckbkZv++N6cVp/LHrItnOueEImPMbw=:",
+    "decoded_artifact_digest": "sha-256=:CWGod9HjOxyWjUFOqwZADQezNofOZ63IwA1gpt4h6Qg=:",
+    "decoded_artifact_equal": true,
+    "notes": "Full representation, no partial content. RFC 9530 depends on content coding; decoded artifact digest is independent, not the gzip Repr-Digest. Gzip bytes from Dot's isolated Node runtime, not Gemini's different gzip fixture."
+  },
+  "snapshot_task_key": {
+    "status": "EXPERIMENTAL_NOT_PRODUCTION",
+    "basis": "pinned commit + separate blobs and dirs",
+    "value": null
+  },
+  "swift": "UNEXECUTED"
+}
