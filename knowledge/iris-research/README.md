@@ -25,3 +25,4 @@
 * [2026-12-29 — Key-role trust policy and representation-aware receipt (R19)](2026-12-29-key-trust-policy-transport-receipt-swift-cli.md)
 * [2026-12-29 — Strict gzip decode, append-only policy reevaluation and existing owner ledger (R20)](2026-12-29-native-gzip-policy-reevaluation-owner-ledger.md)
 * [R21 — Exact duplicate receipt, scoped gateway and native gzip adapter](2026-12-29-duplicate-adapter-gateway-auth-swift-cshim.md)
+* [R22 — Historical membership, post-auth routing and reusable C gzip library](2026-12-29-exact-lookup-scope-auth-c-gzip-lib.md)
