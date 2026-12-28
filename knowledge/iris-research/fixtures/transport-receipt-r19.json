@@ -1,0 +1,29 @@
+{
+  "schema": "iris.research.transport-receipt/v1",
+  "classification": "PUBLIC_LAB_ONLY",
+  "snapshot_task_key": null,
+  "representation": {
+    "content_encoding": "gzip",
+    "wire_bytes": 81,
+    "source_wire_digest": "sha-256=:s0AtrHePXL+NeckbkZv++N6cVp/LHrItnOueEImPMbw=:",
+    "declared_content_digest": "sha-256=:s0AtrHePXL+NeckbkZv++N6cVp/LHrItnOueEImPMbw=:",
+    "declared_repr_digest": "sha-256=:s0AtrHePXL+NeckbkZv++N6cVp/LHrItnOueEImPMbw=:"
+  },
+  "derived_artifact": {
+    "bytes": 80,
+    "artifact_sha256": "0961a877d1e33b1c968d414eab06400d07b33687ce67adc8c00d60a6de21e908",
+    "artifact_digest": "sha-256=:CWGod9HjOxyWjUFOqwZADQezNofOZ63IwA1gpt4h6Qg=:",
+    "payload_type": "application/vnd.in-toto+json",
+    "pae_bytes": 122,
+    "pae_sha256": "0cc9d714852297465e2fab7f60e656015dd11abe1d4e543ad6c1bd15e9205fdc"
+  },
+  "signature_valid": true,
+  "http_signature_valid": null,
+  "authority": {
+    "known": false,
+    "trusted": null,
+    "reason": "no_policy_supplied"
+  },
+  "owner_authority": null,
+  "outcome": "VERIFIED_NO_AUTHORITY"
+}
