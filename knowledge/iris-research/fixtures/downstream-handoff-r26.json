@@ -1,0 +1,116 @@
+{
+  "schema": "iris.research.downstream-handoff-consumption/v1",
+  "classification": "PUBLIC_LAB_ONLY",
+  "input_handoff_sha256": "470c959779f4ae43d91b68ddea2680ccb393bd98edef7378dd2b38db7cc0d7bf",
+  "r21_receipt_pin": "9d19478b1e1f1239c199a066174c09d6196f03ba8a06b7853dac48f032aa795a",
+  "owner_authority": null,
+  "snapshot_task_key": null,
+  "lab_owner": {
+    "scope_id": "fixture",
+    "independently_seeded": true,
+    "entries": 101,
+    "head": "3358eac0e7e1856896b091ca6db1c2bda2f4a934d60c7be9f57c4a3b841a860d",
+    "bytes_sha256_before": "3a3cd302c38ff3a21dfc354cc55fa008296287512922da990664627395d02c25",
+    "bytes_sha256_after": "3a3cd302c38ff3a21dfc354cc55fa008296287512922da990664627395d02c25",
+    "unchanged": true
+  },
+  "http_transport": "ACTUAL_CLIENT_OFFLINE_TRANSPORT",
+  "http_calls": [
+    [
+      "GET",
+      "/ledger/fixture?limit=100"
+    ]
+  ],
+  "append_calls_during_consumption": 0,
+  "dispatched": [
+    {
+      "stream": "transport_policy_lab",
+      "scope": "s1",
+      "source_pin": "841c9a82a389d13e0a9a6cdd1634a5b6834037d2e004d17d95b71c30ca1482af",
+      "status": "OBSERVATIONS_RETAINED",
+      "observations": [
+        {
+          "id": "lab-reeval:7bc6faee60a9491ec71e6ff2869923d4e072529490b45da8deb976f4957d25a9",
+          "scope": "s1",
+          "policy": {
+            "sha256": "9909a566d444cfee81014ef447a58b1cf93c4498e385336911387e834d5269dc",
+            "policy_version": 1
+          },
+          "outcome": "LAB_POLICY_MATCH"
+        },
+        {
+          "id": "lab-reeval:6686f40ef875dfa2874c7533d9377bce6fad04549cd30c594f734053a36a3417",
+          "scope": "s1",
+          "policy": {
+            "sha256": "9ce9ee37170e8b813dc49a7fd79417733bbc76a43178577fed4729f54e43b14b",
+            "policy_version": 2
+          },
+          "outcome": "SIGNATURE_VALID_POLICY_REJECTED"
+        }
+      ]
+    },
+    {
+      "stream": "append_fixture",
+      "scope": "fixture",
+      "source_pin": "9d19478b1e1f1239c199a066174c09d6196f03ba8a06b7853dac48f032aa795a",
+      "status": "REUSED_PERSISTED_R21_RECEIPT",
+      "ref": "03b42680a26f7b52b64e0db0ea70cadbf7314b0c22e45ecbf725eb0660843523",
+      "owner_reverified": false
+    },
+    {
+      "stream": "append_fixture_old_id",
+      "scope": "fixture",
+      "source_pin": "9d19478b1e1f1239c199a066174c09d6196f03ba8a06b7853dac48f032aa795a",
+      "bounded_http": {
+        "scope_id": "fixture",
+        "evidence_id": "x",
+        "event_type": "test",
+        "payload_sha256": "ad19e2225149019cd6ee6a568fbb3fdbbf79845364dd121ba02814367f533fa4",
+        "effect_authorized": false,
+        "status": "DUPLICATE_UNRESOLVED",
+        "entry_hash": null
+      },
+      "local_fixture_full": {
+        "scope_id": "fixture",
+        "evidence_id": "x",
+        "event_type": "test",
+        "payload_sha256": "ad19e2225149019cd6ee6a568fbb3fdbbf79845364dd121ba02814367f533fa4",
+        "effect_authorized": false,
+        "status": "EXISTING_LAB_ENTRY_RETURNED",
+        "entry_hash": "40cf40c97f3178c9bf7fc34e4f5026f275ae8a7c5c5421a62e6d24ab0fd930a1"
+      }
+    },
+    {
+      "stream": "frontier_lab",
+      "scope": "lab",
+      "source_pin": "5fa64bceac79de3b52cb729ded89375100c7380665af22303bbceab204707415",
+      "status": "REUSED_PERSISTED_DERIVED_PIN",
+      "ref": "ac91ef6023e90c820c083566ba1bd9c17fa1b046b8d9540c2fdda028d1ceece0"
+    },
+    {
+      "stream": "reservation_lab",
+      "scope": "lab",
+      "source_pin": "a5cfb1459e5a1eefa1ab1905e087d9aaa226c5b675207acfb2c4983a7ad36721",
+      "status": "OWNER_RECONCILE_PENDING",
+      "effect_authorized": false,
+      "reason": "NO_BOUND_EFFECT_RECEIPT_IN_INPUT"
+    },
+    {
+      "stream": "apple_parity",
+      "scope": null,
+      "source_pin": "cd5a00f47626669197c092513f345a6695c697f924f1a17c0b3f21bc7144b03b",
+      "status": "UNEXECUTED_APPLE",
+      "handoff_ref": "470c959779f4ae43d91b68ddea2680ccb393bd98edef7378dd2b38db7cc0d7bf"
+    }
+  ],
+  "new_assertions": {
+    "old_id_http_window_unresolved": true,
+    "local_full_old_id_recovered": true,
+    "distinct_from_r21_owner": true,
+    "scope_mismatch": true,
+    "event_conflict": true,
+    "payload_conflict": true,
+    "unverified_owner": true,
+    "owner_unchanged": true
+  }
+}
