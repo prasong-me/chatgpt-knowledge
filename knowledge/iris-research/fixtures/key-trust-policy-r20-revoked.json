@@ -1,0 +1,18 @@
+{
+  "schema": "iris.research.key-policy/r19",
+  "classification": "PUBLIC_LAB_ONLY",
+  "owner": "synthetic-lab",
+  "policy_version": 2,
+  "keys": [
+    {
+      "keyid": "origin-lab",
+      "role": "artifact_producer",
+      "alg": "ed25519",
+      "public_key_spki_b64": "MCowBQYDK2VwAyEA5n1SCtmqqgMX2BJ84UEtHpsBZAkhvRMpZBq1GOK+Mr8=",
+      "scope": "s1",
+      "valid_from": "2026-12-28T00:00:00Z",
+      "valid_until": "2027-01-01T00:00:00Z",
+      "revoked_at": "2026-12-28T00:00:00Z"
+    }
+  ]
+}
