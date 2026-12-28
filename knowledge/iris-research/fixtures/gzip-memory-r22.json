@@ -1,0 +1,53 @@
+{
+  "suite": "C_MEMORY_GZIP_R22",
+  "status": "PASS",
+  "input_bytes": 81,
+  "decoded_artifact_digest": "sha-256=:CWGod9HjOxyWjUFOqwZADQezNofOZ63IwA1gpt4h6Qg=:",
+  "cases": {
+    "valid": {
+      "status": 0,
+      "decoded_bytes": 80,
+      "output_untouched_on_error": false
+    },
+    "exact_cap": {
+      "status": 0,
+      "decoded_bytes": 80,
+      "output_untouched_on_error": false
+    },
+    "size_bound": {
+      "status": 4,
+      "decoded_bytes": 0,
+      "output_untouched_on_error": true
+    },
+    "trailing": {
+      "status": 5,
+      "decoded_bytes": 0,
+      "output_untouched_on_error": true
+    },
+    "concatenated": {
+      "status": 5,
+      "decoded_bytes": 0,
+      "output_untouched_on_error": true
+    },
+    "bad_crc": {
+      "status": 6,
+      "decoded_bytes": 0,
+      "output_untouched_on_error": true
+    },
+    "truncated": {
+      "status": 3,
+      "decoded_bytes": 0,
+      "output_untouched_on_error": true
+    },
+    "zero_cap_empty": {
+      "status": 0,
+      "decoded_bytes": 0,
+      "output_untouched_on_error": false
+    },
+    "zero_cap_nonempty": {
+      "status": 4,
+      "decoded_bytes": 0,
+      "output_untouched_on_error": true
+    }
+  }
+}
