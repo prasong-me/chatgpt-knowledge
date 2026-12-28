@@ -6,3 +6,4 @@
 * [2026-12-29 — State revisions, workflow run receipts and resumable artifact delivery](2026-12-29-state-revisions-run-receipts-resumable-delivery.md)
 * [2026-12-29 — Owner-prefix recovery, observation boundaries and independent attestation](2026-12-29-owner-prefix-recovery-observation-attestation.md)
 * [2026-12-29 — Coverage frontiers, cross-runtime byte contracts and stateless MCP](2026-12-29-coverage-frontiers-byte-contracts-stateless-mcp.md)
+* [2026-12-29 — Snapshot-bound inputs, discovery dependencies and selective result reuse](2026-12-29-snapshot-bound-inputs-selective-reuse.md)
