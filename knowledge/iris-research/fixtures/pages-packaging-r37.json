@@ -1,0 +1,16 @@
+{
+  "classification": "PUBLIC_LAB_ONLY",
+  "source_pages_workflow_sha256": "1a419fae098dfe44657f21a69aad069c1853b1075c87ac5c4e29747eea090cf7",
+  "source_index_sha256": "4713cdfb5d5bd23e10ac015abc3b8202eb1713edb946bc7e285d75c47fee260e",
+  "candidate_index_sha256": "33765972598db9bb4b7248c101b2b68cbf062f4e74cd4e4f09b91fd68c947a79",
+  "candidate_static_file": "web/lab/continuation-r36.html",
+  "source_html_sha256": "5a4e49a4da795d9249d40d6c8e695d89df3aee47148e637ab180eebfb9e723e4",
+  "candidate_html_sha256": "5a4e49a4da795d9249d40d6c8e695d89df3aee47148e637ab180eebfb9e723e4",
+  "bytes": 5017,
+  "page_link_present": true,
+  "existing_web_artifact_contains_candidate": true,
+  "pages_yaml_unchanged": true,
+  "patch_sha256": "8f6c182bfb6ffb8f08289416932030c112e22d8b388d27c85e9994ae57799fb6",
+  "deployed": false,
+  "browser_tested": false
+}
