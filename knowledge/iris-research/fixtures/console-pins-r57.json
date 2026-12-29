@@ -1,0 +1,35 @@
+{
+  "base": "R56 complete source + R55 integrated patch",
+  "changed": {
+    "web/app.js": {
+      "before": "6aed5bee934253ce4b6a9b0b3d6029dbe3123367c8ec6b87231473475cd11734",
+      "after": "1cf0185e197938070fc695b0e40182a061d6392e37e34847331212bfa54085d0"
+    },
+    "web/command.css": {
+      "before": "06cb723719ddbd306baf320c4cc08c80805c4497920d797de071b179caf6f253",
+      "after": "832e7bddfd4d2aeeb1c07c06cbd3a26790b3040f0a7c1e3e095820e724d7e8d1"
+    },
+    "web/command.html": {
+      "before": "0ab9f6e44aa6a5c1eba78f2cb7f13a0df1f208b2890776fda6ee76ebc629052e",
+      "after": "df45354a9e5dd385caf3908cdcecadbf5b2c45f95ac1acd057b65f28288fe52a"
+    },
+    "web/command.js": {
+      "before": "62a7f659924a51ccd099f4427f71b94ceb25ee7460032a22bcadff9971dfab5d",
+      "after": "54fdea8a9cf7e16046dd70b1485fcfcf37844be1b835d9a7ffad7c22f7bfec61"
+    },
+    "web/index.html": {
+      "before": "33765972598db9bb4b7248c101b2b68cbf062f4e74cd4e4f09b91fd68c947a79",
+      "after": "45f9ce6b10a8adab38dd35d51b1bc65327f1786b8103e3cf13fb10811b758bf8"
+    },
+    "web/service-worker.js": {
+      "before": "f80cc0faa9967a9359a03ffed562180c45b4727b9dc3a106e627d365801a8bcd",
+      "after": "961a7258ab85617e2cc738350cec51fba6e2101be92b4ed5bf3a4cb0aeebcc77"
+    },
+    "web/styles.css": {
+      "before": "12be975b576d8f38fe12534da766db888943cac42c49a7afb4c428586e12d1dc",
+      "after": "da617a85b65883a8191c714793fc749adfa0d2ba44f64b526912a32d3077e116"
+    }
+  },
+  "untouched": 90,
+  "total": 97
+}
