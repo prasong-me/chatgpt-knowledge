@@ -62,3 +62,4 @@
 * [R59 — Integrated local API, native MCP and owner handoff (Dot)](2026-12-29-integrated-local-native-api-owner-handoff.md)
 * [R60 — Existing owner receipt recovery and static-only shell cache (Dot)](2026-12-29-existing-owner-receipt-client-readback.md)
 * [R61 — Existing autonomous owner selects failed-source recovery (Dot)](2026-12-29-existing-news-owner-selective-recovery.md)
+* [R62 — Existing Edge owner completion and result-derived recovery (Dot)](2026-12-29-existing-edge-owner-completion-recovery.md)
