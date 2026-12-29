@@ -1,0 +1,37 @@
+{
+  "classification": "PUBLIC_LAB_ONLY",
+  "verified_reader": "PINNED_R26_PREVERIFIED_FIXTURE",
+  "auth": "SYNTHETIC_POST_AUTH_IDENTITY_ONLY",
+  "exact": {
+    "status": "FOUND_IN_VERIFIED_SCOPE",
+    "scope": "fixture",
+    "evidence_id": "x",
+    "entry": {
+      "ts": "2026-12-29T00:00:00Z",
+      "event_type": "test",
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "payload": {
+        "evidence_id": "x",
+        "value": 1
+      },
+      "entry_hash": "40cf40c97f3178c9bf7fc34e4f5026f275ae8a7c5c5421a62e6d24ab0fd930a1"
+    },
+    "verified_head": "3358eac0e7e1856896b091ca6db1c2bda2f4a934d60c7be9f57c4a3b841a860d",
+    "verified_count": 101,
+    "derived_delivery": null
+  },
+  "absent": {
+    "status": "NOT_FOUND_IN_VERIFIED_SNAPSHOT",
+    "scope": "fixture",
+    "evidence_id": "not-present",
+    "entry": null,
+    "verified_head": "3358eac0e7e1856896b091ca6db1c2bda2f4a934d60c7be9f57c4a3b841a860d",
+    "verified_count": 101,
+    "derived_delivery": null
+  },
+  "denied": {
+    "status": "SCOPE_NOT_AUTHORIZED"
+  },
+  "no_live_rpc": true,
+  "owner_sha256": "3a3cd302c38ff3a21dfc354cc55fa008296287512922da990664627395d02c25"
+}
