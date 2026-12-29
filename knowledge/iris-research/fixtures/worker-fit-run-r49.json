@@ -1,0 +1,12 @@
+{
+  "classification": "SYNTHETIC_WORKER_CONTROL_FLOW_ONLY",
+  "passed": 5,
+  "actual_db": false,
+  "cases": [
+    "fresh completed result",
+    "lost commit reply readback",
+    "unresolved commit no failure finish",
+    "prior successful evidence no compute",
+    "operation failure existing recovery branch"
+  ]
+}
