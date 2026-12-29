@@ -1,0 +1,12 @@
+{
+  "actual_existing_completion_status": "EXECUTED_UNVERIFIED",
+  "candidate_contract_status": "LOCAL_EVIDENCE_MATCH_NO_INDEPENDENT_AUTHORITY",
+  "checkpoint_rewritten": false,
+  "classification": "PUBLIC_LAB_ONLY",
+  "independent": false,
+  "issues": [],
+  "observation_sha256": "14ca16c5aca6e701fd64a4a9565cd579fdd530caf9457e49bf829ba16acb50b9",
+  "original_recorded_status": "EXECUTED_UNVERIFIED",
+  "owner_unchanged": true,
+  "verified": false
+}
