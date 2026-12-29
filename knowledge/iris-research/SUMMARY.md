@@ -40,3 +40,4 @@
 * [R37 — Gemini R33: existing Actions metadata, verifier identity and Pages package](2026-12-29-gemini-r33-github-output-verifier-identity-pages.md)
 * [R38 — Single pin-checked integration patch for existing IRIS structures (Dot)](2026-12-29-single-pin-checked-integration-overlay.md)
 * [R39 — Gemini R34: integration composition, exact verifier request and Pages route](2026-12-29-gemini-r34-integration-bundle-verifier-pages-route.md)
+* [R40 — Gemini R35: actual file handoff, VSA-informed input and optional scoped cache](2026-12-29-gemini-r35-file-handoff-slsa-vsa-scoped-sw.md)
