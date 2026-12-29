@@ -1,0 +1,37 @@
+{
+  "classification": "PUBLIC_LAB_ONLY",
+  "execution": "actual standalone page script in Node VM using real File and WebCrypto; simulated DOM and share/download destination",
+  "page_sha256": "a57544bf36bd6bd9e863bf0bb79058f2113a37a02606587e8b9c518cfcce212f",
+  "exact_r33_sha256": "64c5910e8bf257cc81572fc1a3886fd0cb27611a322e2699cc8c7fb61a7625f8",
+  "exact_r39_sha256": "9f0708c484497b73aa559a712260c2d1fe72a5551c3d188dfe6288147f23338a",
+  "browser_device_tested": false,
+  "external_transfer_performed": false,
+  "results": [
+    {
+      "name": "R33 exact bytes in share target after user action",
+      "pass": true
+    },
+    {
+      "name": "R39 exact bytes in share target after user action",
+      "pass": true
+    },
+    {
+      "name": "unsupported Share does not auto-save; explicit save exact bytes",
+      "pass": true
+    },
+    {
+      "name": "user cancellation never triggers save or retry",
+      "pass": true
+    },
+    {
+      "name": "wrong digest cannot share or save",
+      "pass": true
+    },
+    {
+      "name": "input change invalidates prepared file",
+      "pass": true
+    }
+  ],
+  "pass": 6,
+  "total": 6
+}
