@@ -1,0 +1,140 @@
+{
+  "classification": "PUBLIC_LAB_ONLY",
+  "delivery_observation": {
+    "byte_count": 4207,
+    "classification": "PUBLIC_LAB_ONLY",
+    "delivery_id": "lab-r27-handoff-001",
+    "input_downstream_sha256": "845742edfd36f48a0f02909b057f193fdfc52680f84e8927bc08607e0b4ec6f6",
+    "owner_authority": null,
+    "recipient": "isolated-file-recipient",
+    "recipient_receipt_sha256": "afdf1ae6a95677fd4f68409e494e8516f0bd1779a9d2d473b9deaebcd6fe39b5",
+    "schema": "iris.research.delivery-observation/v1",
+    "snapshot_task_key": null,
+    "state": "LOCAL_DELIVERY_CONFIRMED_BY_BOUND_READBACK"
+  },
+  "input_handoff_sha256": "845742edfd36f48a0f02909b057f193fdfc52680f84e8927bc08607e0b4ec6f6",
+  "input_recovery_sha256": "de429a141557d26572fa634377614e942f2a9657c09e70a327e612fa4c7e7b3f",
+  "outputs": [
+    {
+      "computation_status": "LOCAL_DERIVATION_FINISHED",
+      "delivery_observation_sha256": "9511e3f5689463c6a7e56260f6a6990aa1aa2539a4a0dce6749a97c4a0b966fd",
+      "input_stream_sha256": "be4c0220c952942e01813c681317c534cbc9694dc44afb75fd674abce4329c41",
+      "owner_authority": null,
+      "result_id": "r28:1edd6594b4e394c0a2f300c6ec094c06216db5c09a3c749335e8b48358b2f822",
+      "schema": "iris.research.stream-output/v1",
+      "scope": "s1",
+      "stream": "transport_policy_lab",
+      "work": {
+        "next_input": "policy_specific_receipt_selection",
+        "policy_transitions": [
+          {
+            "after": "SIGNATURE_VALID_POLICY_REJECTED",
+            "before": "LAB_POLICY_MATCH",
+            "from": "9909a566d444cfee81014ef447a58b1cf93c4498e385336911387e834d5269dc",
+            "observation_ids": [
+              "lab-reeval:7bc6faee60a9491ec71e6ff2869923d4e072529490b45da8deb976f4957d25a9",
+              "lab-reeval:6686f40ef875dfa2874c7533d9377bce6fad04549cd30c594f734053a36a3417"
+            ],
+            "to": "9ce9ee37170e8b813dc49a7fd79417733bbc76a43178577fed4729f54e43b14b"
+          }
+        ]
+      }
+    },
+    {
+      "computation_status": "LOCAL_DERIVATION_FINISHED",
+      "delivery_observation_sha256": "9511e3f5689463c6a7e56260f6a6990aa1aa2539a4a0dce6749a97c4a0b966fd",
+      "input_stream_sha256": "f22c82e4ce93759682d409eb7f3b47c4844e351e50e97d12ce7c43b0f7dc7b7b",
+      "owner_authority": null,
+      "result_id": "r28:45ef3fc1b7f4ac8aa24f7593399869fd6fbf77c8be516b521da9746e8ca49247",
+      "schema": "iris.research.stream-output/v1",
+      "scope": "fixture",
+      "stream": "append_fixture",
+      "work": {
+        "next_input": "consumer_receipt_reference",
+        "receipt_reference": {
+          "owner_reverified": false,
+          "pin": "9d19478b1e1f1239c199a066174c09d6196f03ba8a06b7853dac48f032aa795a",
+          "ref": "03b42680a26f7b52b64e0db0ea70cadbf7314b0c22e45ecbf725eb0660843523"
+        }
+      }
+    },
+    {
+      "computation_status": "LOCAL_DERIVATION_FINISHED",
+      "delivery_observation_sha256": "9511e3f5689463c6a7e56260f6a6990aa1aa2539a4a0dce6749a97c4a0b966fd",
+      "input_stream_sha256": "fa236d0651400d547e9f41ced1c71a13624135c44c27e529d88483eb47ac2fb7",
+      "owner_authority": null,
+      "result_id": "r28:8b7936b76e8d57d514d7f94acb121296691a2e0518782bf1d8c5af0c53a68f3b",
+      "schema": "iris.research.stream-output/v1",
+      "scope": "fixture",
+      "stream": "append_fixture_old_id",
+      "work": {
+        "local_candidate_entry": "40cf40c97f3178c9bf7fc34e4f5026f275ae8a7c5c5421a62e6d24ab0fd930a1",
+        "next_input": "owner_exact_read_candidate",
+        "remote_lookup_state": "DUPLICATE_UNRESOLVED",
+        "scoped_locator": {
+          "event_type": "test",
+          "evidence_id": "x",
+          "payload_sha256": "ad19e2225149019cd6ee6a568fbb3fdbbf79845364dd121ba02814367f533fa4",
+          "scope": "fixture"
+        }
+      }
+    },
+    {
+      "computation_status": "LOCAL_DERIVATION_FINISHED",
+      "delivery_observation_sha256": "9511e3f5689463c6a7e56260f6a6990aa1aa2539a4a0dce6749a97c4a0b966fd",
+      "input_stream_sha256": "d711b5b85f2965bf0ae342fb8db387c1e0045e76b79e20cb468b3eaee42c1cd3",
+      "owner_authority": null,
+      "result_id": "r28:304c5e6e7b8c35769801a64956a96b490bc3dc07ce938e374d80b3c7debd92cb",
+      "schema": "iris.research.stream-output/v1",
+      "scope": "lab",
+      "stream": "frontier_lab",
+      "work": {
+        "manifest_ref": {
+          "scope": "lab",
+          "sha256": "ac91ef6023e90c820c083566ba1bd9c17fa1b046b8d9540c2fdda028d1ceece0",
+          "source_pin": "5fa64bceac79de3b52cb729ded89375100c7380665af22303bbceab204707415"
+        },
+        "next_input": "incremental_delta_candidate"
+      }
+    },
+    {
+      "computation_status": "LOCAL_DERIVATION_FINISHED",
+      "delivery_observation_sha256": "9511e3f5689463c6a7e56260f6a6990aa1aa2539a4a0dce6749a97c4a0b966fd",
+      "input_stream_sha256": "14b600bfb959ce0f5c86026a90bdbc25ad85abf403ccd3b0ef25d6a23ea816ef",
+      "owner_authority": null,
+      "result_id": "r28:76cdb6e8537374156ad3d1feeab382271dd0ef6972e37ecf878b12fee3f3fa32",
+      "schema": "iris.research.stream-output/v1",
+      "scope": "lab",
+      "stream": "reservation_lab",
+      "work": {
+        "effect_authorized": false,
+        "next_input": "owner_reconciliation",
+        "reconcile_request": {
+          "required": "bound_effect_receipt",
+          "scope": "lab",
+          "source_pin": "a5cfb1459e5a1eefa1ab1905e087d9aaa226c5b675207acfb2c4983a7ad36721"
+        }
+      }
+    },
+    {
+      "computation_status": "LOCAL_DERIVATION_FINISHED",
+      "delivery_observation_sha256": "9511e3f5689463c6a7e56260f6a6990aa1aa2539a4a0dce6749a97c4a0b966fd",
+      "input_stream_sha256": "b51ce0a638f2a991fe1913cf591f79675d153947d6fab8787ce9a1e5649ad802",
+      "owner_authority": null,
+      "result_id": "r28:e77fb4c13996d0d24fc05f2ba63a576b911b5cae695cefc2e339a4d3d3bd7c19",
+      "schema": "iris.research.stream-output/v1",
+      "scope": null,
+      "stream": "apple_parity",
+      "work": {
+        "apple_executed": false,
+        "next_input": "native_task_candidate",
+        "parity_input": {
+          "corpus_sha256": "cd5a00f47626669197c092513f345a6695c697f924f1a17c0b3f21bc7144b03b",
+          "handoff_ref": "470c959779f4ae43d91b68ddea2680ccb393bd98edef7378dd2b38db7cc0d7bf"
+        }
+      }
+    }
+  ],
+  "owner_authority": null,
+  "schema": "iris.research.downstream-processed/v1"
+}
