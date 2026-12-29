@@ -1,0 +1,17 @@
+{
+  "classification": "ACTUAL_ADAPTER_LOCAL_OWNER_SYNTHETIC_SDK",
+  "passed": 7,
+  "cases": [
+    "before completion append: original request finds exact attempt, not completed or rerun",
+    "after completion append: new process recovers exact result from original request",
+    "same existing owner resolves historical registered completion beyond window",
+    "unacknowledged registration does not enter synthetic runner",
+    "two distinct explicit attempts share request/session, unique concurrent hook ledger and shell event identities, no implicit choice",
+    "actual original HTTP ledger client accepts repaired event shape with synthetic transport",
+    "legacy completion distinct from partial history; exact run and request lookup are not interchangeable"
+  ],
+  "real_provider": false,
+  "real_remote": false,
+  "production_modified": false,
+  "remote_transport": "synthetic_spy"
+}
