@@ -81,3 +81,4 @@
 * [R68 — Gemini + Dot: owner association, MCP replay and restart-safe native references](2026-12-29-owner-association-mcp-eventstore-apple-storage.md)
 * [R69 — Gemini + Dot: partial recovery, streaming/webhooks and native resumable transfer](2026-12-29-partial-recovery-openai-webhooks-resumedata.md)
 * [R70 — Gemini + Dot: Web App comparison, OAuth discovery and iOS networking](2026-12-29-ollama-oauth-pkce-ios-local-network-ats.md)
+* [R71 — Gemini + Dot: sync-before-dispatch Web App and iPhone file/runtime bridge](r71-iris-webapp-sync-before-dispatch.md)
