@@ -1,0 +1,11 @@
+{
+  "classification": "SYNTHETIC_DRIVER_CONTROL_FLOW_ONLY",
+  "passed": 3,
+  "actual_postgres": false,
+  "actual_owner": false,
+  "cases": [
+    "one completion transaction sequence",
+    "already committed skips append and finish",
+    "finish mismatch requests rollback"
+  ]
+}
