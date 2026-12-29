@@ -1,0 +1,39 @@
+{
+  "classification": "PUBLIC_LAB_ONLY",
+  "execution": "actual SW script in Node VM, simulated CacheStorage/fetch/event APIs, real WebCrypto/Response",
+  "html_sha256": "5a4e49a4da795d9249d40d6c8e695d89df3aee47148e637ab180eebfb9e723e4",
+  "worker_sha256": "b72719791bf4b8ad628440a219f34a792d2041faef168ffbb82f613c5f96396a",
+  "browser_device_tested": false,
+  "results": [
+    {
+      "name": "install exact pinned snapshot; preserves headers",
+      "pass": true
+    },
+    {
+      "name": "wrong bytes during install never committed",
+      "pass": true
+    },
+    {
+      "name": "cached navigation offline returns exact pin",
+      "pass": true
+    },
+    {
+      "name": "tampered cache plus offline refuses to serve",
+      "pass": true
+    },
+    {
+      "name": "cache miss plus network mismatch refuses to serve",
+      "pass": true
+    },
+    {
+      "name": "cache missing plus exact network repair",
+      "pass": true
+    },
+    {
+      "name": "console/other origin/query/method never intercepted",
+      "pass": true
+    }
+  ],
+  "pass": 7,
+  "total": 7
+}
