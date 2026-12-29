@@ -1,0 +1,489 @@
+--- a/iris_core_runtime/autonomous.py
++++ b/iris_core_runtime/autonomous.py
+@@ -1,6 +1,7 @@
+ from __future__ import annotations
+ 
+ import json
++import time
+ import os
+ import socket
+ import uuid
+@@ -14,6 +15,9 @@
+ from .errors import RuntimeGuardError
+ from .news import collect_news
+ from .storage import PostgresEvidenceLedger
++from .atomic_existing_job_result_r47 import commit_existing_job_result, SUCCESS
++from .read_job_history_r48 import read_job_attempt_history
++from .read_remote_job_result_r46 import read_completed_job_result
+ 
+ SCHEMA = """
+ CREATE TABLE IF NOT EXISTS iris_autonomous_jobs (
+@@ -78,6 +82,9 @@
+         if not database_url:
+             raise RuntimeGuardError("DATABASE_URL_REQUIRED_FOR_AUTONOMOUS_WORKER")
+         self.database_url = database_url
++        # Explicit existing backend: consume the already migrated remote owner.
++        # Other modes keep the original standalone worker path.
++        self.owner_rpc_mode = os.getenv("IRIS_STORAGE_BACKEND", "auto").strip().lower() == "postgres"
+         self.scope_id = scope_id
+         self.worker_id = f"{socket.gethostname()}:{uuid.uuid4().hex[:12]}"
+ 
+@@ -128,12 +135,20 @@
+         return inserted
+ 
+     def claim(self):
++        if self.owner_rpc_mode:
++            with self.connect() as conn:
++                row = conn.execute(
++                    "SELECT * FROM public.iris_claim_autonomous_job(%s,%s)",
++                    (self.scope_id,self.worker_id),
++                ).fetchone()
++                conn.commit()
++                return row
+         with self.connect() as conn:
+             row = conn.execute(
+                 """WITH candidate AS (
+                        SELECT id, status
+                        FROM iris_autonomous_jobs
+-                       WHERE status IN ('queued', 'recovery_pending')
++                       WHERE scope_id=%s AND status IN ('queued', 'recovery_pending')
+                          AND run_at <= NOW()
+                        ORDER BY run_at, id
+                        FOR UPDATE SKIP LOCKED
+@@ -150,7 +165,7 @@
+                    FROM candidate
+                    WHERE job.id=candidate.id
+                    RETURNING job.*""",
+-                (self.worker_id,),
++                (self.scope_id,self.worker_id),
+             ).fetchone()
+             conn.commit()
+             return row
+@@ -161,9 +176,13 @@
+                 Path("/tmp/iris-autonomous"),
+                 job["scope_id"],
+                 int(job["payload"].get("max_items_per_feed", 10)),
++                **({"ledger": PostgresEvidenceLedger(self.database_url,job["scope_id"])}
++                   if self.owner_rpc_mode else {}),
+             )
+         if job["job_type"] == "ledger_verify":
+-            return PostgresEvidenceLedger(self.database_url, job["scope_id"]).verify()
++            result = PostgresEvidenceLedger(self.database_url, job["scope_id"]).verify()
++            return ({"status":"verified","verification":result}
++                    if self.owner_rpc_mode else result)
+         raise RuntimeGuardError(f"UNKNOWN_AUTONOMOUS_JOB_TYPE:{job['job_type']}")
+ 
+     def finish(self, job, error: str | None):
+@@ -205,7 +224,126 @@
+                 )
+             conn.commit()
+ 
++    def _history_allows_owner_execution(self, job):
++        # Claim increments attempt. Read every bounded earlier attempt, not just
++        # the immediately previous one. Missing evidence is not proof of no work;
++        # retain existing retry policy for these registered operations.
++        with self.connect() as conn:
++            for attempt in range(1,int(job["attempts"])+1):
++                h=read_job_attempt_history(conn,job["scope_id"],job["job_key"],attempt)
++                if h["classification"]=="NO_EVIDENCE_FOR_ATTEMPT":
++                    continue
++                if (attempt<int(job["attempts"]) and h["classification"]=="PRIOR_ATTEMPT_EVENT"
++                        and h["observed_event_kind"]=="LEGACY_RECOVERY"):
++                    continue
++                return False
++        return True
++
++    def _owner_failure(self, job, result, message, started):
++        # Same locked attempt; do not apply a failure transition to another lease.
++        with self.connect() as conn:
++            with conn.transaction():
++                row=conn.execute(
++                    """SELECT attempts,locked_by,status FROM public.iris_autonomous_jobs
++                       WHERE id=%s AND scope_id=%s AND job_key=%s FOR UPDATE""",
++                    (job["id"],job["scope_id"],job["job_key"]),
++                ).fetchone()
++                if (not row or row["attempts"]!=job["attempts"]
++                        or row["locked_by"]!=self.worker_id
++                        or row["status"] not in ("running","recovering")):
++                    raise RuntimeGuardError("JOB_LEASE_LOST")
++                done=conn.execute(
++                    "SELECT * FROM public.iris_finish_autonomous_job(%s,%s,%s::jsonb,%s,%s)",
++                    (job["id"],self.worker_id,json.dumps(result,ensure_ascii=False,allow_nan=False),
++                     message[:2000],max(0,int((time.monotonic()-started)*1000))),
++                ).fetchone()
++                if (not done or done["id"]!=job["id"] or done["scope_id"]!=job["scope_id"]
++                        or done["attempts"]!=job["attempts"]
++                        or done["status"] not in ("recovery_pending","recovery_failed")):
++                    raise RuntimeGuardError("OWNER_FAILURE_READBACK_MISMATCH")
++            return done["status"]
++
++    def _recover_owner_completion(self, job):
++        # Unknown commit outcome: read original result and receipt; no finish,
++        # no requeue, no execution. Same attempt and existing generation only.
++        with self.connect() as conn:
++            prior=read_completed_job_result(conn,job["scope_id"],job["job_key"])
++            h=read_job_attempt_history(conn,job["scope_id"],job["job_key"],job["attempts"])
++            if (prior["state"]=="EXISTING_RESULT" and prior["job_type"]==job["job_type"]
++                    and h["current_attempt"] and h["recorded_completion"]
++                    and h["classification"] in ("NEW_RECEIPT_MATCH","LEGACY_COMPLETED_MATCH")):
++                return prior["result"]
++            return None
++
++    def _owner_tick(self, max_jobs):
++        # The deployed owner already schedules and recovers its queue. Do not
++        # insert a duplicate minute schedule, initialise tables, or add schema.
++        completed=[]
++        for _ in range(max(1,min(max_jobs,20))):
++            job=self.claim()
++            if job is None:
++                break
++            item={"job_id":job["id"],"job_type":job["job_type"]}
++            try:
++                allowed=self._history_allows_owner_execution(job)
++            except Exception:
++                completed.append({**item,"status":"history_unavailable"})
++                continue
++            if not allowed:
++                # Existing lease recovery remains the owner's function.
++                # No false failure write or repeated compute for prior success.
++                completed.append({**item,"status":"reconciliation_required"})
++                continue
++            started=time.monotonic()
++            try:
++                result=self.execute(job)
++            except Exception:
++                try:
++                    state=self._owner_failure(job,{"status":"recovery_pending"},
++                                              "EXECUTION_FAILED",started)
++                except Exception:
++                    state="completion_unknown"
++                completed.append({**item,"status":state})
++                continue
++            if not isinstance(result,dict) or result.get("status")!=SUCCESS.get(job["job_type"]):
++                retained=result if isinstance(result,dict) else {"status":"recovery_pending"}
++                try:
++                    state=self._owner_failure(job,retained,"RECOVERY_REQUIRED",started)
++                except Exception:
++                    state="completion_unknown"
++                completed.append({**item,"status":state})
++                continue
++            # Compute has returned. Never fall through to the execution failure
++            # branch if the commit/response is uncertain.
++            try:
++                with self.connect() as conn:
++                    commit_existing_job_result(
++                        conn,scope_id=job["scope_id"],job_id=job["id"],job_key=job["job_key"],
++                        job_type=job["job_type"],attempt=job["attempts"],worker_id=self.worker_id,
++                        result=result,duration_ms=int((time.monotonic()-started)*1000))
++            except Exception:
++                try:
++                    retained=self._recover_owner_completion(job)
++                    exact=(retained is not None and
++                           json.dumps(retained,sort_keys=True,ensure_ascii=False,allow_nan=False)==
++                           json.dumps(result,sort_keys=True,ensure_ascii=False,allow_nan=False))
++                except Exception:
++                    exact=False
++                if exact:
++                    completed.append({**item,"status":"succeeded","completion_source":"owner_readback","result":retained})
++                else:
++                    # Preserve computed result privately in this caller for
++                    # follow-up; not a new owner receipt or automatic rerun.
++                    completed.append({**item,"status":"completion_unknown","result":result})
++                continue
++            completed.append({**item,"status":"succeeded","completion_source":"owner_commit","result":result})
++        return {"status":("recovery" if any(j["status"]!="succeeded" for j in completed)
++                           else "processed" if completed else "idle"),
++                "scheduled":0,"processed":len(completed),"jobs":completed,"worker_id":self.worker_id}
++
+     def tick(self, max_jobs: int = 5):
++        if self.owner_rpc_mode:
++            return self._owner_tick(max_jobs)
+         self.initialize()
+         scheduled = self.schedule_recurring()
+         completed = []
+@@ -277,7 +415,14 @@
+         os.getenv("IRIS_AUTONOMOUS_SCOPE", "default"),
+     )
+     result = worker.tick()
+-    print(json.dumps(result, ensure_ascii=False, default=str))
++    if worker.owner_rpc_mode:
++        # The owner already holds the private result. CLI/logs need only status.
++        print(json.dumps({"status":result["status"],"scheduled":result["scheduled"],
++                          "processed":result["processed"],
++                          "jobs":[{"status":j["status"],"job_type":j["job_type"]}
++                                  for j in result["jobs"]]},ensure_ascii=False))
++    else:
++        print(json.dumps(result, ensure_ascii=False, default=str))
+     # Pending recovery is a successfully scheduled continuation. Only exhausted
+     # recovery is terminally unsuccessful and should fail the workflow run.
+     return 1 if any(job["status"] == "recovery_failed" for job in result["jobs"]) else 0
+--- a/iris_core_runtime/news.py
++++ b/iris_core_runtime/news.py
+@@ -46,8 +46,8 @@
+     }
+ 
+ 
+-def collect_news(workspace: Any, scope_id: str, max_items_per_feed: int = 15, timeout: int = 12) -> dict[str, Any]:
+-    ledger = get_ledger(workspace, scope_id)
++def collect_news(workspace: Any, scope_id: str, max_items_per_feed: int = 15, timeout: int = 12, *, ledger: Any = None) -> dict[str, Any]:
++    ledger = get_ledger(workspace, scope_id) if ledger is None else ledger
+     collected: list[dict[str, Any]] = []
+     errors: list[dict[str, str]] = []
+     feed_counts: dict[str, int] = {}
+--- /dev/null
++++ b/iris_core_runtime/atomic_existing_job_result_r47.py
+@@ -0,0 +1,95 @@
++"""Candidate for the existing claimed-job worker, not a new job or database.
++
++Call ONLY in a private, already-authorized owner connection after an actual
++supported job's operation returns a successful result. Never run compute here.
++Requires psycopg 3 connection in IDLE state and the existing public RPCs.
++"""
++from __future__ import annotations
++import json
++from typing import Any, Mapping
++
++SUCCESS = {"news_collect": "collected", "ledger_verify": "verified"}
++
++def _one(cursor, columns):
++    row = cursor.fetchone()
++    if row is None:
++        return None
++    return dict(row) if isinstance(row, Mapping) else dict(zip(columns, row))
++
++def commit_existing_job_result(conn: Any, *, scope_id: str, job_id: int,
++                               job_key: str, job_type: str, attempt: int,
++                               worker_id: str, result: dict[str, Any],
++                               duration_ms: int = 0) -> dict[str, Any]:
++    if getattr(conn.info.transaction_status, "name", None) != "IDLE":
++        raise RuntimeError("Expected idle owner connection, not nested savepoint")
++    if (job_type not in SUCCESS or not isinstance(result, dict)
++            or result.get("status") != SUCCESS[job_type]):
++        raise ValueError("Expected completed result of an existing registered job type")
++    if type(job_id) is not int or job_id < 1 or type(attempt) is not int or attempt < 1:
++        raise ValueError("Existing job/attempt identity required")
++    if not all(isinstance(x, str) and x for x in (scope_id, job_key, worker_id)):
++        raise ValueError("Existing scope, key, and worker identity required")
++    encoded = json.dumps(result, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
++    evidence_id = f"worker-job-{job_id}-attempt-{attempt}"
++    # Return only after the outer DB transaction really exits. A transport
++    # failure during commit has unknown outcome; use R46 readback, no rerun.
++    with conn.transaction():
++        with conn.cursor() as cur:
++            cur.execute("""SELECT id,scope_id,job_key,job_type,status,attempts,locked_by,
++                                  result = %s::jsonb AS result_matches
++                           FROM public.iris_autonomous_jobs
++                           WHERE id=%s AND scope_id=%s AND job_key=%s
++                           FOR UPDATE""", (encoded,job_id,scope_id,job_key))
++            row = _one(cur, ("id","scope_id","job_key","job_type","status","attempts","locked_by","result_matches"))
++            if not row or row["job_type"] != job_type or row["attempts"] != attempt:
++                raise RuntimeError("JOB_OWNER_OR_ATTEMPT_MISMATCH")
++            # Actual database canonicalization, not cross-language JSON guesses.
++            cur.execute("""SELECT encode(sha256(convert_to(
++                                  public.iris_canonical_json(%s::jsonb),'UTF8')),'hex') AS digest""",
++                        (encoded,))
++            digest = _one(cur, ("digest",))["digest"]
++            payload = json.dumps({
++                "evidence_id": evidence_id, "job_id": job_id, "job_key": job_key,
++                "job_type": job_type, "status": result["status"], "worker_id": worker_id,
++                "result_sha256": digest, "result_owner": "autonomous_job"
++            }, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
++            if row["status"] == "succeeded":
++                if not row["result_matches"]:
++                    raise RuntimeError("COMPLETED_JOB_RESULT_CONFLICT")
++                state = "ALREADY_COMMITTED"
++            else:
++                if row["status"] not in ("running", "recovering") or row["locked_by"] != worker_id:
++                    raise RuntimeError("JOB_LEASE_LOST")
++                cur.execute("""SELECT public.iris_append_evidence(
++                                  %s,'autonomous_job_result',%s::jsonb) AS receipt""",
++                            (scope_id,payload))
++                receipt = _one(cur, ("receipt",))["receipt"]
++                if not isinstance(receipt, dict):
++                    raise RuntimeError("EVIDENCE_RECEIPT_INVALID")
++                # The existing append RPC reports duplicate by ID only.
++                # The following exact read distinguishes equality from conflict.
++                state = "COMMITTED"
++            cur.execute("""SELECT entry_hash
++                           FROM public.iris_evidence_ledger
++                           WHERE scope_id=%s AND evidence_id=%s
++                             AND event_type='autonomous_job_result' AND payload=%s::jsonb""",
++                        (scope_id,evidence_id,payload))
++            evidence = _one(cur, ("entry_hash",))
++            if not evidence or not evidence.get("entry_hash"):
++                raise RuntimeError("EVIDENCE_CONFLICT_OR_MISSING")
++            if state == "COMMITTED":
++                cur.execute("""SELECT id,scope_id,job_key,job_type,status,attempts,locked_by,
++                                      result = %s::jsonb AS result_matches
++                               FROM public.iris_finish_autonomous_job(
++                                   %s,%s,%s::jsonb,NULL,%s)""",
++                            (encoded,job_id,worker_id,encoded,max(0,int(duration_ms))))
++                done = _one(cur, ("id","scope_id","job_key","job_type","status","attempts","locked_by","result_matches"))
++                if (not done or done["id"] != job_id or done["scope_id"] != scope_id
++                        or done["job_key"] != job_key or done["job_type"] != job_type
++                        or done["attempts"] != attempt or done["status"] != "succeeded"
++                        or done["locked_by"] is not None or not done["result_matches"]):
++                    raise RuntimeError("OWNER_FINISH_READBACK_MISMATCH")
++            response = {"state": state, "recorded_completion": True,
++                        "entry_hash": evidence["entry_hash"],
++                        "independent_verification": None}
++    return response
+--- /dev/null
++++ b/iris_core_runtime/read_job_history_r48.py
+@@ -0,0 +1,102 @@
++"""Read-only, generation-aware classification of one existing job attempt.
++
++Uses existing SQL owner and canonical JSON. No result content is returned.
++Call with a private, already-authorized PostgreSQL connection; no compute,
++new evidence, finish, claim, or owner mutation.
++"""
++from __future__ import annotations
++from typing import Any, Mapping
++
++SELECTED = """
++ SELECT j.id,j.scope_id,j.job_key,j.job_type,j.status,j.attempts,j.locked_by,j.result,
++        %s::integer AS target_attempt
++ FROM public.iris_autonomous_jobs j
++ WHERE j.scope_id=%s AND j.job_key=%s
++"""
++BODY = """
++, joined AS (
++ SELECT j.*, e.event_type,e.payload,e.entry_hash,
++   CASE j.job_type WHEN 'news_collect' THEN 'collected'
++                   WHEN 'ledger_verify' THEN 'verified' END AS success_status,
++   jsonb_build_object(
++      'evidence_id','worker-job-'||j.id||'-attempt-'||j.target_attempt,
++      'job_id',j.id,'job_key',j.job_key,'job_type',j.job_type,
++      'status',e.payload->>'status',
++      'worker_id',e.payload->>'worker_id') AS base
++ FROM selected j LEFT JOIN public.iris_evidence_ledger e
++   ON e.scope_id=j.scope_id AND e.evidence_id='worker-job-'||j.id||'-attempt-'||j.target_attempt
++), flags AS (
++ SELECT *,
++  coalesce(event_type='autonomous_job_result'
++      AND jsonb_typeof(payload->'worker_id')='string'
++      AND length(payload->>'worker_id')>0
++      AND payload->>'status' IN (success_status,'recovery_pending'),false) AS common_event,
++  coalesce(payload-'result_summary'=base
++      AND jsonb_typeof(payload->'result_summary')='object'
++      AND CASE WHEN payload->>'status'='recovery_pending' THEN
++           job_type='news_collect' AND payload->'result_summary'->>'status'='recovery_pending'
++         WHEN job_type='news_collect' THEN
++           jsonb_typeof(payload->'result_summary'->'new_items')='number'
++           AND jsonb_typeof(payload->'result_summary'->'feeds')='object'
++           AND payload->'result_summary'=jsonb_build_object(
++             'new_items',payload->'result_summary'->'new_items',
++             'feeds',payload->'result_summary'->'feeds')
++         WHEN job_type='ledger_verify' THEN
++           payload->'result_summary'->>'status'='verified'
++           AND jsonb_typeof(payload->'result_summary'->'verification')='object'
++         ELSE false END,false) AS legacy_layout,
++  coalesce(payload=base||jsonb_build_object('result_summary',
++      CASE job_type WHEN 'news_collect' THEN jsonb_build_object(
++        'new_items',result->'new_items','feeds',result->'feeds') ELSE result END),false) AS legacy_exact,
++  coalesce(payload=base||jsonb_build_object('result_owner','autonomous_job',
++      'result_sha256',encode(sha256(convert_to(public.iris_canonical_json(result),'UTF8')),'hex')),false) AS atomic_exact,
++  coalesce(jsonb_typeof(result)='object' AND result<>'{}'::jsonb
++      AND result->>'status'=success_status,false) AS retained_success,
++  coalesce(payload-ARRAY['result_owner','result_sha256']=base
++      AND payload->>'status'=success_status
++      AND payload->>'result_owner'='autonomous_job'
++      AND payload->>'result_sha256' ~ '^[0-9a-f]{64}$',false) AS new_layout
++ FROM joined
++)
++SELECT CASE
++ WHEN success_status IS NULL THEN 'UNSUPPORTED_JOB_TYPE'
++ WHEN target_attempt>attempts THEN 'ATTEMPT_NOT_OBSERVED'
++ WHEN entry_hash IS NULL THEN 'NO_EVIDENCE_FOR_ATTEMPT'
++ WHEN NOT common_event OR NOT (legacy_layout OR new_layout) THEN 'EVIDENCE_CONFLICT'
++ WHEN target_attempt<attempts THEN 'PRIOR_ATTEMPT_EVENT'
++ WHEN legacy_layout AND payload->>'status'='recovery_pending'
++      AND status<>'succeeded' THEN 'LEGACY_RECOVERY_EVENT'
++ WHEN status='succeeded' AND retained_success AND payload->>'status'=success_status AND legacy_layout AND legacy_exact
++      THEN 'LEGACY_COMPLETED_MATCH'
++ WHEN status='succeeded' AND retained_success AND atomic_exact THEN 'NEW_RECEIPT_MATCH'
++ WHEN status='succeeded' THEN 'COMPLETION_METADATA_CONFLICT'
++ WHEN legacy_layout AND (locked_by IS NULL OR locked_by=payload->>'worker_id')
++      THEN 'LEGACY_EVENT_WITHOUT_CURRENT_COMPLETION'
++ WHEN new_layout THEN 'NEW_EVENT_WITHOUT_CURRENT_COMPLETION'
++ ELSE 'EVIDENCE_CONFLICT'
++ END AS classification,
++ target_attempt=attempts AS current_attempt,
++ status='succeeded' AND target_attempt=attempts AS recorded_completion,
++ entry_hash IS NOT NULL AS evidence_present,
++ CASE WHEN common_event AND legacy_layout AND payload->>'status'='recovery_pending'
++      THEN 'LEGACY_RECOVERY'
++      WHEN common_event AND legacy_layout THEN 'LEGACY_SUCCESS'
++      WHEN common_event AND new_layout THEN 'NEW_RESULT_REFERENCE'
++      ELSE 'UNKNOWN' END AS observed_event_kind
++FROM flags
++"""
++QUERY = "WITH selected AS (" + SELECTED + ")" + BODY
++
++def read_job_attempt_history(conn: Any, scope_id: str, job_key: str, attempt: int) -> dict[str, Any]:
++    if not scope_id or not job_key or type(attempt) is not int or attempt < 1:
++        raise ValueError("Existing scope, job key and positive attempt required")
++    with conn.cursor() as cur:
++        cur.execute(QUERY,(attempt,scope_id,job_key))
++        row=cur.fetchone()
++    if row is None:
++        return {"classification":"NO_MATCH","independent_verification":None}
++    columns=("classification","current_attempt","recorded_completion","evidence_present","observed_event_kind")
++    observed=dict(row) if isinstance(row, Mapping) else dict(zip(columns,row))
++    # Recorded matches do not imply the legacy write was atomic or even that
++    # a newer-shaped receipt was committed atomically. No auto execution.
++    return {k:observed[k] for k in columns}|{"independent_verification":None}
+--- /dev/null
++++ b/iris_core_runtime/read_remote_job_result_r46.py
+@@ -0,0 +1,51 @@
++"""Reuse an existing autonomous job's result through its already bound owner.
++
++This does not support direct /ai/run jobs, claim work, start compute, update or
++write storage, or discover credentials. The DB connection is a private,
++authorized connection already owned by the worker/consumer.
++"""
++from __future__ import annotations
++from typing import Any, Mapping
++
++QUERY = """
++SELECT job_type,status,result
++FROM public.iris_autonomous_jobs
++WHERE scope_id = %s AND job_key = %s
++"""
++
++def read_completed_job_result(conn: Any, scope_id: str, job_key: str) -> dict[str, Any]:
++    """One parameterized read of the pre-existing scope+key, never a rerun."""
++    if not isinstance(scope_id, str) or not scope_id or not isinstance(job_key, str) or not job_key:
++        raise ValueError("An existing scope and job key are required")
++    with conn.cursor() as cursor:
++        cursor.execute(QUERY, (scope_id, job_key))
++        row = cursor.fetchone()
++    if row is None:
++        return {"state": "NO_MATCH", "result": None}
++    if isinstance(row, Mapping):
++        job_type, status, result = row["job_type"], row["status"], row["result"]
++    else:
++        job_type, status, result = row
++    if status != "succeeded":
++        return {"state": "NOT_COMPLETED", "job_type": job_type,
++                "recorded_status": status, "result": None}
++    if not isinstance(result, dict) or not result:
++        return {"state": "NO_RETAINED_RESULT", "job_type": job_type,
++                "recorded_status": status, "result": None}
++    # The JSON object is private owner data, not a newly verified result.
++    return {"state": "EXISTING_RESULT", "job_type": job_type,
++            "recorded_status": status, "result": result,
++            "independent_verification": None}
++
++def presentation_projection(observation: dict[str, Any]) -> dict[str, Any]:
++    """A bounded status-only view; do not export the original job's payload."""
++    return {
++        "historical_owner_observation": True,
++        "state": observation.get("state") if observation.get("state") in {
++            "NO_MATCH", "NOT_COMPLETED", "NO_RETAINED_RESULT", "EXISTING_RESULT"
++        } else "UNKNOWN",
++        "recorded_completion": observation.get("recorded_status") == "succeeded",
++        "retained_object_present": isinstance(observation.get("result"), dict)
++            and bool(observation["result"]),
++        "independent_verification": None,
++    }
