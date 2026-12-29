@@ -1,0 +1,336 @@
+--- a/.github/workflows/autonomous-worker.yml
++++ b/.github/workflows/autonomous-worker.yml
+@@ -19,6 +19,11 @@
+         required: false
+         type: string
+         default: ""
++      paths:
++        description: "Optional JSON array of canonical knowledge Markdown paths (resume-reconstruct only)"
++        required: false
++        type: string
++        default: "[]"
+ 
+ permissions:
+   contents: read
+@@ -61,6 +66,11 @@
+     outputs:
+       receipt: ${{ steps.operation.outputs.receipt }}
+       action_sha256: ${{ steps.operation.outputs.action_sha256 }}
++      workflow_status: ${{ steps.operation.outputs.workflow_status }}
++      independent_verifier: ${{ steps.operation.outputs.independent_verifier }}
++      tool: ${{ steps.operation.outputs.tool }}
++      owner_count: ${{ steps.operation.outputs.owner_count }}
++      owner_head: ${{ steps.operation.outputs.owner_head }}
+     steps:
+       - uses: actions/checkout@v4
+         with:
+@@ -75,10 +85,19 @@
+         env:
+           OPERATION: ${{ inputs.operation || 'read-state' }}
+           IRIS_RECEIPT: ${{ inputs.receipt || '' }}
++          IRIS_RESUME_PATHS_JSON: ${{ inputs.paths || '[]' }}
+         run: python -m continuity_kernel.runtime.actions_adapter "$OPERATION"
+ 
+   owner-readback:
+     needs: run-operation
++    outputs:
++      receipt: ${{ steps.owner.outputs.receipt }}
++      action_sha256: ${{ steps.owner.outputs.action_sha256 }}
++      workflow_status: ${{ steps.owner.outputs.workflow_status }}
++      independent_verifier: ${{ steps.owner.outputs.independent_verifier }}
++      tool: ${{ steps.owner.outputs.tool }}
++      owner_count: ${{ steps.owner.outputs.owner_count }}
++      owner_head: ${{ steps.owner.outputs.owner_head }}
+     permissions:
+       contents: read
+       id-token: write
+@@ -94,6 +113,7 @@
+       - name: Install existing runtime dependencies
+         run: pip install -r requirements.txt
+       - name: Resolve exact prior owner receipt on fresh hosted runner
++        id: owner
+         env:
+           IRIS_RECEIPT: ${{ needs.run-operation.outputs.receipt }}
+           IRIS_EXPECTED_ACTION_SHA: ${{ needs.run-operation.outputs.action_sha256 }}
+--- a/continuity_kernel/runtime/actions_adapter.py
++++ b/continuity_kernel/runtime/actions_adapter.py
+@@ -72,7 +72,28 @@
+     return hashlib.sha256(canonical_json(value).encode()).hexdigest()
+ 
+ 
+-def read_owner(store, receipt: dict, expected_digest: str | None = None) -> dict:
++def operation_arguments(operation: str, paths_json: str = "") -> dict:
++    """Translate the existing dispatch choice into the existing tool contract."""
++    if operation not in (*ROUTES, "resume"):
++        raise RuntimeGuardError("ACTIONS_ROUTE_NOT_ALLOWED")
++    try:
++        paths = json.loads(paths_json) if paths_json else []
++    except (TypeError, ValueError):
++        raise RuntimeGuardError("ACTIONS_PATHS_JSON_INVALID") from None
++    # Same path shape and count as resume.reconstruct and its _github_file reader.
++    if (not isinstance(paths, list) or len(paths) > 8
++            or any(not isinstance(path, str) or not path.startswith("knowledge/")
++                   or ".." in path.split("/") or not path.endswith(".md") for path in paths)):
++        raise RuntimeGuardError("ACTIONS_PATHS_INVALID")
++    if paths and operation != "resume-reconstruct":
++        raise RuntimeGuardError("ACTIONS_PATHS_ROUTE_MISMATCH")
++    if operation == "read-state":
++        return {"limit": 20}
++    return {"paths": paths} if paths else {}
++
++
++def read_owner(store, receipt: dict, expected_digest: str | None = None,
++               *, expected_paths: list[str] | None = None) -> dict:
+     """Return metadata and the exact recorded outcome; no tool reexecution."""
+     found = store.read_checkpoint(receipt)
+     recorded = found["record"]["checkpoint"]
+@@ -83,6 +104,13 @@
+     if found["valid"] is not True or action.get("status") != "SUCCESS":
+         raise RuntimeGuardError("ACTIONS_OWNER_RESULT_NOT_SUCCESSFUL")
+     data = action.get("data", {})
++    if expected_paths is not None and action.get("tool_name") == "resume_reconstruct":
++        sources = data.get("sources")
++        if (not isinstance(sources, list)
++                or any(not isinstance(item, dict) or not isinstance(item.get("path"), str)
++                       for item in sources)
++                or [item["path"] for item in sources] != expected_paths):
++            raise RuntimeGuardError("ACTIONS_EXISTING_WORK_PATHS_MISMATCH")
+     result = {"receipt": found["receipt"], "count": found["count"], "head": found["head"],
+               "valid": found["valid"], "action_sha256": actual, "action_status": action["status"],
+               "tool": action.get("tool_name"), "workflow_status": recorded["status"],
+@@ -100,9 +128,11 @@
+     return result
+ 
+ 
+-def run_operation(operation: str, run_id: str, workspace: Path):
++def run_operation(operation: str, run_id: str, workspace: Path, paths_json: str = ""):
+     if operation not in ROUTES:
+         raise RuntimeGuardError("ACTIONS_ROUTE_NOT_ALLOWED")
++    arguments = operation_arguments(operation, paths_json)
++    expected_paths = arguments.get("paths", []) if operation == "resume-reconstruct" else None
+     scoped = jailed_path(workspace, SCOPE)
+     ctx = ToolContext(lambda scope: jailed_path(workspace, scope) if scope == SCOPE
+                       else (_ for _ in ()).throw(RuntimeGuardError("ACTIONS_SCOPE_MISMATCH")))
+@@ -113,18 +143,39 @@
+     work_id = "gha-" + run_id
+     prior = store.find_work_receipt(work_id)
+     if prior is not None:
+-        observed = read_owner(store, prior)
++        observed = read_owner(store, prior, expected_paths=expected_paths)
+         if observed["tool"] != ROUTES[operation]:
+             raise RuntimeGuardError("ACTIONS_EXISTING_WORK_ROUTE_MISMATCH")
+         return {**observed, "execution": "RESUMED_OWNER_RECORD_NO_REEXECUTION"}
+-    options = build_ck_run_arguments(ROUTES[operation], {"limit": 20} if operation == "read-state" else {}, SCOPE)
++    options = build_ck_run_arguments(ROUTES[operation], arguments, SCOPE)
+     result = kernel.run(**options, work_id=work_id)
+     handoff = result.handoff or {}
+     if handoff.get("readback_status") != "OWNER_RECORD_MATCHED":
+         raise RuntimeGuardError("ACTIONS_CK_HANDOFF_UNAVAILABLE")
+     from dataclasses import asdict
+-    observed = read_owner(store, handoff["receipt"], digest(asdict(result.action_result)))
++    observed = read_owner(store, handoff["receipt"], digest(asdict(result.action_result)),
++                          expected_paths=expected_paths)
+     return {**observed, "execution": "EXECUTED_AND_OWNER_RECORDED"}
++
++
++def write_owner_outputs(output: str, result: dict) -> None:
++    """Transport only bounded read_owner metadata, never authority or source data."""
++    fields = {
++        "receipt": canonical_json(result["receipt"]),
++        "action_sha256": result["action_sha256"],
++        "workflow_status": result["workflow_status"],
++        "independent_verifier": result["independent_verifier"],
++        "tool": result.get("tool") or "",
++        "owner_count": str(result["count"]),
++        "owner_head": result["head"],
++    }
++    # GitHub's name=value file format cannot carry unescaped newlines.
++    # Validate all fields before opening the output file, avoiding partial output.
++    if any(not isinstance(value, str) or "\r" in value or "\n" in value
++           for value in fields.values()):
++        raise RuntimeGuardError("ACTIONS_OWNER_OUTPUT_INVALID")
++    with open(output, "a", encoding="utf-8") as out:
++        out.write("".join(key + "=" + value + "\n" for key, value in fields.items()))
+ 
+ 
+ def main() -> int:
+@@ -132,6 +183,8 @@
+     parser.add_argument("operation", choices=(*ROUTES, "resume"))
+     args = parser.parse_args()
+     try:
++        paths_json = os.environ.get("IRIS_RESUME_PATHS_JSON", "")
++        operation_arguments(args.operation, paths_json)
+         run_id = configure()
+         scope_policy = check_scope_policy()
+         with tempfile.TemporaryDirectory(prefix="iris-actions-") as tmp:
+@@ -144,7 +197,7 @@
+                 result = read_owner(store, receipt, os.environ.get("IRIS_EXPECTED_ACTION_SHA") or None)
+                 result["execution"] = "RESUMED_OWNER_RECORD_NO_REEXECUTION"
+             else:
+-                result = run_operation(args.operation, run_id, root)
++                result = run_operation(args.operation, run_id, root, paths_json)
+         result["scope_policy"] = scope_policy
+         result["run_url"] = f"https://github.com/prasong-me/iris-core-runtime/actions/runs/{run_id}"
+         result["commit"] = os.environ.get("GITHUB_SHA")
+@@ -155,9 +208,7 @@
+             with open(summary, "a", encoding="utf-8") as out:
+                 out.write("## Storage owner read-back\n\n```json\n" + text + "\n```\n")
+         if output := os.environ.get("GITHUB_OUTPUT"):
+-            with open(output, "a", encoding="utf-8") as out:
+-                out.write("receipt=" + canonical_json(result["receipt"]) + "\n")
+-                out.write("action_sha256=" + result["action_sha256"] + "\n")
++            write_owner_outputs(output, result)
+         return 0
+     except (RuntimeGuardError, ValueError) as exc:
+         # Only report bounded error class/code, never credentials, request or record content.
+--- a/iris_core_runtime/supabase_http.py
++++ b/iris_core_runtime/supabase_http.py
+@@ -66,6 +66,53 @@
+             raise DuplicateEvidenceError("DUPLICATE_EVIDENCE_ID:" + str(result.get("evidence_id")))
+         return result
+ 
++    def read_exact_by_id(self, evidence_id: str) -> dict[str, Any]:
++        """Read a historical record from the scope-bound Actions projection."""
++        if (self.scope_id != "github-actions-runtime"
++                or not getattr(self.client, "actions_oidc", None)
++                or getattr(self.client, "token", None)):
++            raise RuntimeGuardError("EXACT_LOOKUP_SCOPE_IDENTITY_REQUIRED")
++        if not isinstance(evidence_id, str) or not evidence_id or len(evidence_id) > 160:
++            raise RuntimeGuardError("EVIDENCE_ID_REQUIRED")
++        result = self.client.request("GET", self.path + "?" + urlencode({"evidence_id": evidence_id}))
++        if not isinstance(result, dict):
++            raise RuntimeGuardError("EXACT_PROJECTION_BINDING_MISMATCH")
++        verification, lookup = result.get("verification"), result.get("lookup")
++        if (result.get("scope_id") != self.scope_id or result.get("complete_snapshot") is not True
++                or not isinstance(verification, dict) or verification.get("valid") is not True
++                or type(verification.get("entries")) is not int or verification["entries"] < 0
++                or not re.fullmatch(r"[0-9a-f]{64}", str(verification.get("head")))
++                or not isinstance(lookup, dict) or lookup.get("evidence_id") != evidence_id
++                or "derived_delivery" not in lookup or lookup["derived_delivery"] is not None):
++            raise RuntimeGuardError("EXACT_PROJECTION_BINDING_MISMATCH")
++        row = lookup.get("entry")
++        if lookup.get("status") == "NOT_FOUND_IN_VERIFIED_SNAPSHOT" and row is None:
++            return {"status": lookup["status"], "verification": verification, "entry": None}
++        if (lookup.get("status") != "FOUND_IN_VERIFIED_SCOPE" or not isinstance(row, dict)
++                or verification["entries"] < 1 or row.get("scope_id") != self.scope_id
++                or not isinstance(row.get("payload"), dict)
++                or row["payload"].get("evidence_id") != evidence_id
++                or not isinstance(row.get("event_type"), str)
++                or not re.fullmatch(r"[0-9a-f]{64}", str(row.get("entry_hash")))):
++            raise RuntimeGuardError("EXACT_PROJECTION_ROW_MISMATCH")
++        return {"status": lookup["status"], "verification": verification, "entry": row}
++
++    def reconcile_existing(self, event_type: str, payload: dict[str, Any]) -> dict[str, Any]:
++        """A read-only caller after a duplicate/unknown outcome; never calls append."""
++        if not isinstance(event_type, str) or not event_type or not isinstance(payload, dict):
++            raise RuntimeGuardError("INVALID_EVIDENCE_INPUT")
++        result = self.read_exact_by_id(payload.get("evidence_id"))
++        row = result["entry"]
++        if row is None:
++            return {"status": "DUPLICATE_UNRESOLVED", "effect_authorized": False}
++        # Strict, conservative equality for the JSON representation in this client.
++        # Do not treat numerical encodings or JSONB canonicalization as interchangeable.
++        canon = lambda value: json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
++        if row["event_type"] != event_type or canon(row["payload"]) != canon(payload):
++            return {"status": "EVIDENCE_ID_CONFLICT", "effect_authorized": False}
++        return {"status": "EXISTING_ENTRY_RETURNED", "entry": row,
++                "verification": result["verification"], "effect_authorized": False}
++
+     def read_snapshot(self, limit: int = 20) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+         capped = max(1, min(int(limit), 100))
+         result = self.client.request("GET", self.path + "?" + urlencode({"limit": capped}))
+--- a/supabase/functions/iris-runtime-gateway/index.ts
++++ b/supabase/functions/iris-runtime-gateway/index.ts
+@@ -168,6 +168,26 @@
+     }
+ 
+     if (resource === "ledger" && req.method === "GET") {
++      // Exact historical projection uses the already scope-bound Actions identity.
++      // Legacy window behavior and all existing POST routes remain unchanged.
++      const exactIds = url.searchParams.getAll("evidence_id");
++      if (exactIds.length) {
++        if (!actionsIdentity) return json({ error: "exact_lookup_requires_scope_bound_identity" }, 403);
++        if (exactIds.length !== 1 || !exactIds[0] || exactIds[0].length > 160) {
++          return json({ error: "invalid_evidence_id" }, 400);
++        }
++        const evidenceId = exactIds[0];
++        const verification = await verifyLedger(scope);
++        const matches = verification.rows.filter((row) => row.payload?.evidence_id === evidenceId);
++        if (matches.length > 1) throw new Error("LEDGER_DUPLICATE_EVIDENCE_ID");
++        return json({
++          scope_id: scope,
++          verification: { valid: true, entries: verification.entries, head: verification.head },
++          lookup: { status: matches.length ? "FOUND_IN_VERIFIED_SCOPE" : "NOT_FOUND_IN_VERIFIED_SNAPSHOT",
++                    evidence_id: evidenceId, entry: matches[0] ?? null, derived_delivery: null },
++          complete_snapshot: true,
++        });
++      }
+       const verification = await verifyLedger(scope);
+       const limit = Math.max(1, Math.min(Number(url.searchParams.get("limit") ?? 20) || 20, 100));
+       return json({
+--- a/web/index.html
++++ b/web/index.html
+@@ -23,6 +23,7 @@
+       <a class="nav-item" href="#mcp"><span class="nav-icon">⌁</span> MCP endpoint</a>
+       <a class="nav-item" href="#connection"><span class="nav-icon">⌁</span> API connection</a>
+       <a class="nav-item" href="guide.html"><span class="nav-icon">≡</span> Guide</a>
++      <a class="nav-item" href="./lab/continuation-r36.html"><span class="nav-icon">↗</span> Continuation file (Lab)</a>
+       <a class="nav-item" href="#dispatch"><span class="nav-icon">↗</span> Dispatch</a>
+       <a class="nav-item" href="#response"><span class="nav-icon">≡</span> Response</a>
+       <div class="sidebar-bottom">
+--- /dev/null
++++ b/web/lab/continuation-r36.html
+@@ -0,0 +1,53 @@
++<!doctype html>
++<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
++<title>IRIS continuation file</title><style>
++body{font:16px system-ui;max-width:480px;margin:32px auto;padding:0 16px;color:#101c30}input,button{box-sizing:border-box;width:100%;margin:8px 0 18px;padding:12px;font:inherit}label{font-weight:600}button{background:#174568;color:#fff;border:0;border-radius:8px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eef2f6;padding:14px;border-radius:8px}</style>
++</head><body><h1>IRIS — ส่งต่อข้อมูลที่บันทึกแล้ว</h1><p>อ่านและสร้างไฟล์บนอุปกรณ์เท่านั้น ไม่เรียก AI ไม่เชื่อมเครือข่าย และไม่ออก owner receipt</p>
++<label for="file">ไฟล์ผล R33</label><input id="file" type="file" accept=".json,application/json">
++<label for="digest">SHA-256 ของไฟล์ต้นทาง (จาก GitBook หรือ handoff ที่เชื่อถือได้)</label><input id="digest" placeholder="64 ตัวอักษร" autocomplete="off">
++<button id="run">สร้าง continuation file</button><pre id="status" role="status">ยังไม่เลือกไฟล์</pre>
++<button id="save" disabled>บันทึกไฟล์</button>
++<script type="module">
++// Deterministic offline client capability, not an IRIS owner or authorization gate.
++async function prepareContinuation(bytes, expectedDigest) {
++  if (!(bytes instanceof Uint8Array) || !/^[0-9a-f]{64}$/i.test(expectedDigest)) throw Error("INPUT_DIGEST_REQUIRED");
++  const hex = b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2,"0")).join("");
++  const rawHash = hex(await crypto.subtle.digest("SHA-256",bytes));
++  if (rawHash !== expectedDigest.toLowerCase()) throw Error("INPUT_DIGEST_MISMATCH");
++  const x=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
++  if (x.classification!=="PUBLIC_LAB_ONLY" || x.production_dispatch!==false ||
++      x.next_client_candidate?.operation!=="prepare_continuation_file") throw Error("NOT_R33_LAB_HANDOFF");
++  const rec=x.new_receipt, prior=x.prior_receipt, ref=x.bounded_read_owner;
++  if (!rec || !prior || !ref || rec.sequence!==prior.sequence+1 ||
++      JSON.stringify(rec)!==JSON.stringify(ref.receipt) || ref.action_status!=="SUCCESS" ||
++      x.handoff_status!=="OWNER_RECORD_MATCHED" || !/^[0-9a-f]{64}$/.test(ref.action_sha256))
++    throw Error("HANDOFF_REFERENCE_MISMATCH");
++  // Reference only; an actual service must independently resolve the receipt.
++  const continuation={schema:"iris-derived-client-continuation-r33",classification:"PUBLIC_LAB_ONLY",
++    input_sha256:rawHash,receipt_reference:rec,prior_receipt_reference:prior,
++    recorded_action_sha256:ref.action_sha256,recorded_workflow_status:x.workflow_status,
++    independent_verifier:x.independent_verifier,selected_source:{path:x.retrieved_source.path,blob_sha:x.retrieved_source.blob_sha,sha256:x.retrieved_source.sha256},
++    authority:null,operation_executed:false,network_invoked:false,model_invoked:false,
++    next_recipient:"existing-owner-backed-runtime",next_action:"resolve_receipt_and_authorized_route"};
++  const text=JSON.stringify(continuation,null,2)+"\n";
++  const outHash=hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text)));
++  return {bytes:new TextEncoder().encode(text),sha256:outHash,reference:continuation};
++}
++
++const MAX_FILE_BYTES=2*1024*1024;
++let output=null,runGen=0;const $=id=>document.getElementById(id);
++function invalidate(){runGen++;output=null;$("save").disabled=true;$("status").textContent="ข้อมูลเปลี่ยนแล้ว กรุณากดสร้างไฟล์ใหม่";}
++$("file").onchange=invalidate;
++$("digest").oninput=invalidate;
++$("run").onclick=async()=>{const myGen=++runGen;output=null;$("save").disabled=true;try {
++ const f=$("file").files[0];if(!f)throw Error("เลือกไฟล์ก่อน");
++ if(f.size>MAX_FILE_BYTES)throw Error("FILE_TOO_LARGE");
++ const expectedDigest=$("digest").value.trim();
++ const buf=await f.arrayBuffer();if(myGen!==runGen)return;
++ const res=await prepareContinuation(new Uint8Array(buf),expectedDigest);if(myGen!==runGen)return;
++ output=res;
++ $("status").textContent="สร้างไฟล์สำเร็จ\nSHA-256: "+output.sha256+"\nอ้างอิง sequence "+output.reference.receipt_reference.sequence+"; ยังไม่ได้เรียก owner";
++ $("save").disabled=false;
++ }catch(e){if(myGen!==runGen)return;$("status").textContent=e.message;}};
++$("save").onclick=()=>{if(!output)return;const url=URL.createObjectURL(new Blob([output.bytes],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="iris-derived-continuation-r33.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
++</script></body></html>
