@@ -55,3 +55,4 @@
 * [R49 — Existing Python worker fitted to the remote result owner (Dot)](2026-12-29-existing-python-worker-owner-integration.md)
 * [R50 — One combined source-pinned overlay for existing IRIS structures (Dot)](2026-12-29-single-combined-source-overlay.md)
 * [R51 — Direct Agent private object retention and actual owner binding (Dot)](2026-12-29-direct-agent-private-object-retention.md)
+* [R52 — Existing dispatch result retention and fresh-process recovery (Dot)](2026-12-29-existing-dispatch-output-retention.md)
