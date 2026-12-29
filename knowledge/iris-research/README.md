@@ -82,3 +82,4 @@
 * [R69 — Gemini + Dot: partial recovery, streaming/webhooks and native resumable transfer](2026-12-29-partial-recovery-openai-webhooks-resumedata.md)
 * [R70 — Gemini + Dot: Web App comparison, OAuth discovery and iOS networking](2026-12-29-ollama-oauth-pkce-ios-local-network-ats.md)
 * [R71 — Gemini + Dot: sync-before-dispatch Web App and iPhone file/runtime bridge](r71-iris-webapp-sync-before-dispatch.md)
+* [2026-12-29 — iOS Sideload / SideInstaller / Container: GitHub source and Issue/PR evidence](2026-12-29-ios-sideload-sideinstaller-container-source-map.md)
