@@ -1,0 +1,13 @@
+{
+  "byte_count": 4207,
+  "classification": "PUBLIC_LAB_ONLY",
+  "delivery_id": "lab-r27-handoff-001",
+  "input_downstream_sha256": "845742edfd36f48a0f02909b057f193fdfc52680f84e8927bc08607e0b4ec6f6",
+  "owner_authority": null,
+  "processed_output_sha256": "c5c9390224575a6b7e1c5742c75c19aaad08739e9ab3d58fac9966805e164527",
+  "recipient_receipt_sha256": "afdf1ae6a95677fd4f68409e494e8516f0bd1779a9d2d473b9deaebcd6fe39b5",
+  "schema": "iris.research.native-task-association/v1",
+  "session_identifier": "iris.lab.r28.background",
+  "state": "ASSOCIATION_CANDIDATE_NO_NATIVE_TASK",
+  "task_identifier": null
+}
