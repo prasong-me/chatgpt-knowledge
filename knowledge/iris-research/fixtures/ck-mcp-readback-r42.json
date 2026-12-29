@@ -1,0 +1,47 @@
+{
+  "advertised_capabilities": {
+    "tools": {
+      "listChanged": false
+    }
+  },
+  "advertised_protocol_version": "2024-11-05",
+  "advertised_tools": [
+    "ck_status",
+    "ck_run",
+    "ck_checkpoints"
+  ],
+  "ck_run_invoked": false,
+  "classification": "PUBLIC_LAB_ONLY",
+  "execution": "actual source create_continuity_app ASGI in-process, local auth predicate fixture, empty tool execution catalog, existing owner copy only",
+  "external_verifier_invoked": false,
+  "input_r41_sha256": "c393ea4a2a1c17826eefa0ee48c348c2757d18c7447dcdba07ac0db5423418ea",
+  "invoked_tool": "ck_checkpoints",
+  "live_mcp": false,
+  "owner_bytes_unchanged": true,
+  "owner_count": 3,
+  "owner_file_sha256": "8eb41b4efb2d1365786481ad53c93816ddbe4c1a290eb0809559064f341883e0",
+  "owner_head": "d40876aec8bef3b9b9877d38366fcf3036584d76240d7ae1e1681804786c0f32",
+  "owner_receipt": {
+    "entry_hash": "d40876aec8bef3b9b9877d38366fcf3036584d76240d7ae1e1681804786c0f32",
+    "scope_id": "lab-r31-ck-continuation",
+    "sequence": 3,
+    "work_id": "lab-r33-c4e120a32d4cad63"
+  },
+  "production_authority": null,
+  "raw_response_published": false,
+  "raw_response_sha256": "d41cd0fa1409027a89eb31ed540a739ead4163709027353e854e201940504b5b",
+  "recorded_action_sha256": "1f2f6b63e3853b278158a0823ff58fa5fb498d2a530b06a4ccf68231152b2d39",
+  "recorded_verifier_status": "NOT_CONFIGURED",
+  "recorded_workflow_status": "EXECUTED_UNVERIFIED",
+  "source_api_sha256": "079d482dd50065610a6a3847ae8782e13e0e32c97ce007531cb7e96d7b96a399",
+  "source_state_sha256": "10d1a4e16e961492fea10a3ad452081fedae82987e95f726dc94923418d20f06",
+  "tool_arguments": {
+    "receipt": {
+      "entry_hash": "d40876aec8bef3b9b9877d38366fcf3036584d76240d7ae1e1681804786c0f32",
+      "scope_id": "lab-r31-ck-continuation",
+      "sequence": 3,
+      "work_id": "lab-r33-c4e120a32d4cad63"
+    },
+    "scope_id": "lab-r31-ck-continuation"
+  }
+}
