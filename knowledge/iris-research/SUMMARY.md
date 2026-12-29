@@ -72,3 +72,4 @@
 * [R65 — Gemini + Dot: source surfaces, native iOS invocation and upstream reuse](2026-12-29-surface-map-apple-openai-celery-fastapi-runpod.md)
 * [R66 — Gemini + Dot: exact upstream source reuse and dependency boundaries](2026-12-29-upstream-source-reuse-boundaries.md)
 * [R67 — Gemini + Dot: source-grounded completion and recovery across queue, MCP and native iOS](2026-12-29-source-semantics-pgmq-mcp-tunnel-apple-recovery.md)
+* [R68 — Gemini + Dot: owner association, MCP replay and restart-safe native references](2026-12-29-owner-association-mcp-eventstore-apple-storage.md)
