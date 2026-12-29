@@ -30,3 +30,4 @@
 * [R27 — File-backed delivery recovery, exact lookup and native observation](2026-12-29-file-delivery-recovery-exact-lookup-native-contract.md)
 * [R28 — Independent downstream processing, exact projection and native association](2026-12-29-downstream-processor-exact-lookup-bg-reconciler.md)
 * [R29 — Runtime dispatch, zero-RPC gateway patch and native companion](2026-12-29-runtime-dispatch-zero-rpc-projection-native-companion.md)
+* [R30 — Scoped caller patch, reproducible offline bundle and Native CLI](2026-12-29-scoped-caller-patch-offline-bundle-native-cli.md)
