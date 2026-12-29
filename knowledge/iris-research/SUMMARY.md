@@ -36,3 +36,4 @@
 * [R33 — Selected source and deterministic browser-local continuation (Dot)](2026-12-29-selected-source-browser-local-continuation.md)
 * [R34 — Client owner readback and separate source observation (Dot)](2026-12-29-client-owner-readback-separate-source-observation.md)
 * [R35 — Existing Actions selected-paths transport patch (Dot)](2026-12-29-actions-selected-paths-existing-owner-patch.md)
+* [R36 — Gemini R32: bounded handoff, independent authority and HTML repair](2026-12-29-gemini-r32-bounded-handoff-verifier-contract-html-fix.md)
