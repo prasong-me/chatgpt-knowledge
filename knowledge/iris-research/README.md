@@ -57,3 +57,4 @@
 * [R51 — Direct Agent private object retention and actual owner binding (Dot)](2026-12-29-direct-agent-private-object-retention.md)
 * [R52 — Existing dispatch result retention and fresh-process recovery (Dot)](2026-12-29-existing-dispatch-output-retention.md)
 * [R53 — Direct Agent durable attempt association and lifecycle evidence (Dot)](2026-12-29-direct-agent-attempt-association.md)
+* [R54 — Dispatch acknowledged-response and uncertain-effect boundary (Dot)](2026-12-29-dispatch-acknowledged-response-effect-boundary.md)
