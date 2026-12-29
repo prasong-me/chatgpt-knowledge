@@ -1,0 +1,231 @@
+diff --git a/iris_core_runtime/autonomous.py b/iris_core_runtime/autonomous.py
+index bf30ec8..ce5b46b 100644
+--- a/iris_core_runtime/autonomous.py
++++ b/iris_core_runtime/autonomous.py
+@@ -13,7 +13,7 @@ import psycopg
+ from psycopg.rows import dict_row
+ 
+ from .errors import RuntimeGuardError
+-from .news import collect_news
++from .news import collect_news, collect_job_news
+ from .storage import PostgresEvidenceLedger
+ from .atomic_existing_job_result_r47 import commit_existing_job_result, SUCCESS
+ from .read_job_history_r48 import read_job_attempt_history
+@@ -172,12 +172,14 @@ class AutonomousWorker:
+ 
+     def execute(self, job: dict[str, Any]):
+         if job["job_type"] == "news_collect":
++            if self.owner_rpc_mode:
++                return collect_job_news(
++                    Path("/tmp/iris-autonomous"), job,
++                    ledger=PostgresEvidenceLedger(self.database_url, job["scope_id"]),
++                )
+             return collect_news(
+-                Path("/tmp/iris-autonomous"),
+-                job["scope_id"],
++                Path("/tmp/iris-autonomous"), job["scope_id"],
+                 int(job["payload"].get("max_items_per_feed", 10)),
+-                **({"ledger": PostgresEvidenceLedger(self.database_url,job["scope_id"])}
+-                   if self.owner_rpc_mode else {}),
+             )
+         if job["job_type"] == "ledger_verify":
+             result = PostgresEvidenceLedger(self.database_url, job["scope_id"]).verify()
+diff --git a/iris_core_runtime/news.py b/iris_core_runtime/news.py
+index 67037c3..b6eaec7 100644
+--- a/iris_core_runtime/news.py
++++ b/iris_core_runtime/news.py
+@@ -46,12 +46,18 @@ def collection_recovery_state(
+     }
+ 
+ 
+-def collect_news(workspace: Any, scope_id: str, max_items_per_feed: int = 15, timeout: int = 12, *, ledger: Any = None) -> dict[str, Any]:
++def collect_news(workspace: Any, scope_id: str, max_items_per_feed: int = 15, timeout: int = 12, *, ledger: Any = None, selected_sources: list[str] | None = None) -> dict[str, Any]:
++    sources = list(NEWS_FEEDS) if selected_sources is None else selected_sources
++    if (not isinstance(sources, list) or not sources or
++            any(not isinstance(name, str) or name not in NEWS_FEEDS for name in sources)
++            or len(set(sources)) != len(sources)):
++        raise RuntimeGuardError("NEWS_SELECTED_SOURCES_INVALID")
+     ledger = get_ledger(workspace, scope_id) if ledger is None else ledger
+     collected: list[dict[str, Any]] = []
+     errors: list[dict[str, str]] = []
+     feed_counts: dict[str, int] = {}
+-    for source, url in NEWS_FEEDS.items():
++    for source in sources:
++        url = NEWS_FEEDS[source]
+         try:
+             request = urllib.request.Request(url, headers={"User-Agent": "IRIS-News-Collector/1.0"})
+             with urllib.request.urlopen(request, timeout=timeout) as response:
+@@ -97,7 +103,7 @@ def collect_news(workspace: Any, scope_id: str, max_items_per_feed: int = 15, ti
+             feed_counts[source] = 0
+     return {
+         **collection_recovery_state(errors, collected),
+-        "source_count": len(NEWS_FEEDS),
++        "source_count": len(sources),
+         "feeds": feed_counts,
+         "new_items": len(collected),
+         "items": collected,
+@@ -106,6 +112,69 @@ def collect_news(workspace: Any, scope_id: str, max_items_per_feed: int = 15, ti
+     }
+ 
+ 
++def _job_news_marker(job: dict[str, Any], max_items: int, attempt: int) -> dict[str, Any]:
++    # The existing claim returns the same row with incremented attempts, and
++    # does not rewrite result. Bind recovery to that identity and THIS catalog.
++    return {"job_id": str(job["id"]), "job_key": job["job_key"], "scope_id": job["scope_id"],
++            "attempt": attempt, "catalog": dict(NEWS_FEEDS), "max_items_per_feed": max_items}
++
++
++def _prior_news_result(job: dict[str, Any], max_items: int) -> dict[str, Any] | None:
++    attempt = job.get("attempts")
++    prior = job.get("result")
++    if (job.get("status") != "recovering" or type(attempt) is not int or attempt < 2
++            or not isinstance(prior, dict) or prior.get("status") != "recovery_pending"
++            or prior.get("news_attempt") != _job_news_marker(job, max_items, attempt - 1)):
++        return None
++    recovery = prior.get("recovery")
++    failed = recovery.get("failed_sources") if isinstance(recovery, dict) else None
++    errors = prior.get("errors")
++    feeds = prior.get("feeds")
++    items = prior.get("items")
++    if (not isinstance(recovery, dict) or recovery.get("retryable") is not True
++            or prior.get("source_count") != len(NEWS_FEEDS)
++            or not isinstance(failed, list) or not failed
++            or any(not isinstance(x, str) or x not in NEWS_FEEDS for x in failed)
++            or len(set(failed)) != len(failed)
++            or not isinstance(errors, list) or any(not isinstance(e, dict) for e in errors)
++            or [e.get("source") for e in errors] != failed
++            or not isinstance(feeds, dict) or set(feeds) != set(NEWS_FEEDS)
++            or any(type(n) is not int or n < 0 for n in feeds.values())
++            or not isinstance(items, list)
++            or any(not isinstance(i, dict) or not isinstance(i.get("evidence_id"), str)
++                   or not isinstance(i.get("source"), str) or i["source"] not in NEWS_FEEDS
++                   or i.get("feed_url") != NEWS_FEEDS[i["source"]] for i in items)):
++        return None
++    if len({i["evidence_id"] for i in items}) != len(items) or prior.get("new_items") != len(items):
++        return None
++    return prior
++
++
++def collect_job_news(workspace: Any, job: dict[str, Any], *, ledger: Any) -> dict[str, Any]:
++    """Existing owner-claimed news job; reuse ONLY its exact prior recovery result."""
++    max_items = max(1, min(int(job["payload"].get("max_items_per_feed", 10)), 30))
++    prior = _prior_news_result(job, max_items)
++    selected = prior["recovery"]["failed_sources"] if prior else list(NEWS_FEEDS)
++    current = collect_news(workspace, job["scope_id"], max_items, ledger=ledger,
++                           selected_sources=selected)
++    # Existing evidence remains append-only. Keep prior successful item values
++    # and distinguish cumulative job coverage from newly appended items.
++    cumulative = {i["evidence_id"]: i for i in (prior["items"] if prior else [])}
++    for item in current["items"]:
++        cumulative.setdefault(item["evidence_id"], item)
++    items = list(cumulative.values())
++    counts = {name: 0 for name in NEWS_FEEDS}
++    for item in items:
++        counts[item["source"]] += 1
++    return {**current, "source_count": len(NEWS_FEEDS), "feeds": counts,
++            "new_items": len(items), "items": items,
++            "partial_success": bool(current["errors"] and items),
++            "news_attempt": _job_news_marker(job, max_items, job["attempts"]),
++            "attempted_sources": list(selected),
++            "attempt_feeds": current["feeds"], "attempt_new_items": current["new_items"],
++            "reused_prior_attempt": job["attempts"] - 1 if prior else None}
++
++
+ def read_news(workspace: Any, scope_id: str, limit: int = 50) -> dict[str, Any]:
+     ledger = get_ledger(workspace, scope_id)
+     verification, entries = ledger.read_snapshot(max(1, min(limit, 100)))
+diff --git a/supabase/functions/iris-autonomous-worker/index.ts b/supabase/functions/iris-autonomous-worker/index.ts
+index a1cd335..915fdd7 100644
+--- a/supabase/functions/iris-autonomous-worker/index.ts
++++ b/supabase/functions/iris-autonomous-worker/index.ts
+@@ -87,11 +87,15 @@ async function verifyLedger(scope: string) {
+   }
+   return { valid: true, entries: rows.length, head: previous };
+ }
+-async function collectNews(scope: string, maxItems = 10) {
++async function collectNews(scope: string, maxItems = 10, selectedSources: readonly string[] = FEEDS.map(([name]) => name)) {
++  if (!Array.isArray(selectedSources) || !selectedSources.length ||
++      selectedSources.some((name) => !FEEDS.some(([known]) => known === name)) ||
++      new Set(selectedSources).size !== selectedSources.length) throw new Error("NEWS_SELECTED_SOURCES_INVALID");
+   const collected: Record<string, unknown>[] = [];
+   const errors: Record<string, string>[] = [];
+   const counts: Record<string, number> = {};
+-  for (const [source, url] of FEEDS) {
++  for (const source of selectedSources) {
++    const url = FEEDS.find(([name]) => name === source)![1];
+     try {
+       const response = await fetch(url, {
+         headers: { "User-Agent": "IRIS-News-Collector/1.1 (+https://iris-core-runtime.onrender.com)", "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml, */*" },
+@@ -122,13 +126,62 @@ async function collectNews(scope: string, maxItems = 10) {
+   return {
+     status: errors.length ? "recovery_pending" : "collected",
+     partial_success: collected.length > 0,
+-    source_count: FEEDS.length, feeds: counts, new_items: collected.length,
++    source_count: selectedSources.length, feeds: counts, new_items: collected.length,
+     items: collected, errors,
+     recovery: errors.length ? { retryable: true, failed_sources: errors.map((e) => e.source) } : null,
+     storage: "Supabase append-only evidence ledger",
+   };
+ }
+ 
++// Same existing claim/finish owner. Never use caller-supplied feed URLs or
++// assume that Python and Edge catalogs (names or endpoints) are interchangeable.
++function newsMarker(job: any, maxItems: number, attempt: number) {
++  return { job_id: String(job.id), job_key: job.job_key, scope_id: job.scope_id,
++    attempt, catalog: Object.fromEntries(FEEDS), max_items_per_feed: maxItems };
++}
++function priorNewsResult(job: any, maxItems: number) {
++  const p = job.result, attempt = job.attempts;
++  const catalog: Record<string, string> = Object.fromEntries(FEEDS);
++  if (job.status !== "recovering" || !Number.isInteger(attempt) || attempt < 2 ||
++      !p || typeof p !== "object" || p.status !== "recovery_pending" ||
++      !p.news_attempt || stable(p.news_attempt) !== stable(newsMarker(job, maxItems, attempt - 1))) return null;
++  const failed = p.recovery?.failed_sources, errors = p.errors, feeds = p.feeds, items = p.items;
++  if (p.recovery?.retryable !== true || p.source_count !== FEEDS.length ||
++      !Array.isArray(failed) || !failed.length ||
++      failed.some((n) => typeof n !== "string" || !Object.hasOwn(catalog, n)) ||
++      new Set(failed).size !== failed.length ||
++      !Array.isArray(errors) || errors.some((e) => !e || typeof e !== "object") ||
++      stable(errors.map((e) => e.source)) !== stable(failed) ||
++      !feeds || typeof feeds !== "object" || Array.isArray(feeds) ||
++      stable(Object.keys(feeds).sort()) !== stable(Object.keys(catalog).sort()) ||
++      Object.values(feeds).some((n) => !Number.isInteger(n) || Number(n) < 0) ||
++      !Array.isArray(items) ||
++      items.some((i) => !i || typeof i.evidence_id !== "string" ||
++        !Object.hasOwn(catalog, i.source) || i.feed_url !== catalog[i.source]) ||
++      new Set(items.map((i) => i.evidence_id)).size !== items.length ||
++      p.new_items !== items.length) return null;
++  return p;
++}
++async function collectJobNews(job: any) {
++  const maxItems = Math.max(1, Math.min(Number(job.payload?.max_items_per_feed ?? 10), 30));
++  const prior = priorNewsResult(job, maxItems);
++  const selected: string[] = prior ? prior.recovery.failed_sources : FEEDS.map(([name]) => name);
++  const current = await collectNews(job.scope_id, maxItems, selected);
++  const cumulative = new Map<string, Record<string, unknown>>();
++  for (const item of [...(prior?.items ?? []), ...current.items]) {
++    const id = String(item.evidence_id);
++    if (!cumulative.has(id)) cumulative.set(id, item);
++  }
++  const items = [...cumulative.values()];
++  const counts: Record<string, number> = Object.fromEntries(FEEDS.map(([name]) => [name, 0]));
++  for (const item of items) counts[String(item.source)]++;
++  return { ...current, source_count: FEEDS.length, feeds: counts, new_items: items.length, items,
++    partial_success: Boolean(current.errors.length && items.length),
++    news_attempt: newsMarker(job, maxItems, job.attempts),
++    attempted_sources: selected, attempt_feeds: current.feeds, attempt_new_items: current.new_items,
++    reused_prior_attempt: prior ? job.attempts - 1 : null };
++}
++
+ Deno.serve(async (req: Request) => {
+   if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
+   const token = req.headers.get("x-iris-worker-token") ?? "";
+@@ -170,7 +223,7 @@ Deno.serve(async (req: Request) => {
+     try {
+       let result: Record<string, unknown>;
+       if (job.job_type === "news_collect") {
+-        result = await collectNews(job.scope_id, Number(job.payload?.max_items_per_feed ?? 10));
++        result = await collectJobNews(job);
+       } else if (job.job_type === "ledger_verify") {
+         result = { status: "verified", verification: await verifyLedger(job.scope_id) };
+       } else {
