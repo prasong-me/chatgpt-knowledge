@@ -1,0 +1,31 @@
+{
+  "schema": "iris-derived-client-continuation-r33",
+  "classification": "PUBLIC_LAB_ONLY",
+  "input_sha256": "a61a63bcd5f7402cf90a75ea924a26be43e5d55fcc4d2ec79788925c4ae882f2",
+  "receipt_reference": {
+    "entry_hash": "d40876aec8bef3b9b9877d38366fcf3036584d76240d7ae1e1681804786c0f32",
+    "scope_id": "lab-r31-ck-continuation",
+    "sequence": 3,
+    "work_id": "lab-r33-c4e120a32d4cad63"
+  },
+  "prior_receipt_reference": {
+    "entry_hash": "83f960ebb819751df2d2d052cfb087e8bb88e2f53b0bf1b3a0a1d4375db89989",
+    "scope_id": "lab-r31-ck-continuation",
+    "sequence": 2,
+    "work_id": "lab-r32-aa01f6f2591e6cb9"
+  },
+  "recorded_action_sha256": "1f2f6b63e3853b278158a0823ff58fa5fb498d2a530b06a4ccf68231152b2d39",
+  "recorded_workflow_status": "EXECUTED_UNVERIFIED",
+  "independent_verifier": "NOT_CONFIGURED",
+  "selected_source": {
+    "path": "knowledge/iris-token-free-html-execution-clients.md",
+    "blob_sha": "5546d252ebb7cec046e4a1e8bba26e97fa77126d",
+    "sha256": "d3366dc633640e47c0167adc76758fe593cdd9e6374cfc98e6bd6bfe1489c0ea"
+  },
+  "authority": null,
+  "operation_executed": false,
+  "network_invoked": false,
+  "model_invoked": false,
+  "next_recipient": "existing-owner-backed-runtime",
+  "next_action": "resolve_receipt_and_authorized_route"
+}
