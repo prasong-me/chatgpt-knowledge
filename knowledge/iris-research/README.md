@@ -2,6 +2,8 @@
 
 **เริ่มที่ [แผนที่นำทาง IRIS ทั้งระบบ](IRIS-SYSTEM-NAVIGATION.md)**
 
+[แผนที่แหล่งข้อมูลและเจ้าของหน้าที่ Apple/OpenAI](SOURCE-ROUTING.md)
+
 เล่มกลางสำหรับความรู้สะสมด้าน Data Network, Data Center, Database, Runtime, Native iOS, Event/State และ IRIS. ผลของ ChatGPT และ Gemini เป็นแหล่งวิจัยของเล่มเดียวกัน ไม่ใช่สองระบบหรือสองคลังแยก.
 
 เริ่มจาก [สารบัญ GitBook](SUMMARY.md). ทุกบทแยกผลทดลองจริง, เอกสารต้นทาง, ข้อสรุปเชิงอนุมาน, ข้อเสนอ และสิ่งที่ยังไม่ทราบ. ใช้ข้อมูลเดิมเป็นฐานเทียบกับความรู้ใหม่จากภายนอก รักษาต้นฉบับและ append-only history ผ่าน Git. แหล่งหลักฐานส่วนตัว/ข้อมูลยืนยันตัวตนไม่เผยแพร่ใน repository นี้. การบันทึกบทวิจัยไม่ใช่การ deploy ระบบ.
@@ -70,3 +72,4 @@
 * [R62 — Existing Edge owner completion and result-derived recovery (Dot)](2026-12-29-existing-edge-owner-completion-recovery.md)
 * [2026-12-29 — Lumo: Backup restoration assurance and owner execution boundary](2026-12-29-lumo-backup-restore-owner-boundary.md)
 * [R63 — Gemini: owner snapshot window, audience-bound receipt and client capabilities; actual Gateway v6](2026-12-29-pg-stable-snapshot-oidc-client-capabilities.md)
+* [R64 — Gemini: immutable watermark, acknowledged retry and session-loss recovery; real Agent request recovery](2026-12-29-watermark-pagination-idempotency-stateless-recovery.md)
