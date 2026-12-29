@@ -1,0 +1,14 @@
+{
+  "test_data": "synthetic local fixture only",
+  "owner": "original EvidenceLedger",
+  "completed": [
+    "result after lost delivery",
+    "no overwrite",
+    "orphan not completed",
+    "ambiguous request and exact run",
+    "corruption detected"
+  ],
+  "passed": 5,
+  "no_model_run": true,
+  "no_production_owner": true
+}
