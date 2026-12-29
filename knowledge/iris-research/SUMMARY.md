@@ -37,3 +37,4 @@
 * [R34 — Client owner readback and separate source observation (Dot)](2026-12-29-client-owner-readback-separate-source-observation.md)
 * [R35 — Existing Actions selected-paths transport patch (Dot)](2026-12-29-actions-selected-paths-existing-owner-patch.md)
 * [R36 — Gemini R32: bounded handoff, independent authority and HTML repair](2026-12-29-gemini-r32-bounded-handoff-verifier-contract-html-fix.md)
+* [R37 — Gemini R33: existing Actions metadata, verifier identity and Pages package](2026-12-29-gemini-r33-github-output-verifier-identity-pages.md)
