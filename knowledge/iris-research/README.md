@@ -35,3 +35,4 @@
 * [R29 — Runtime dispatch, zero-RPC gateway patch and native companion](2026-12-29-runtime-dispatch-zero-rpc-projection-native-companion.md)
 * [R30 — Scoped caller patch, reproducible offline bundle and Native CLI](2026-12-29-scoped-caller-patch-offline-bundle-native-cli.md)
 * [R31 — CK continuation, Actions handoff and IntentFile export](2026-12-29-ck-continuation-actions-handoff-intentfile.md)
+* [R32 — Existing CK and Resume reconstruction continuation (Dot)](2026-12-29-ck-resume-reconstruct-continuation.md)
