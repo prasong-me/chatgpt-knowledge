@@ -1,0 +1,1488 @@
+--- a/.github/workflows/autonomous-worker.yml
++++ b/.github/workflows/autonomous-worker.yml
+@@ -19,6 +19,11 @@
+         required: false
+         type: string
+         default: ""
++      paths:
++        description: "Optional JSON array of canonical knowledge Markdown paths (resume-reconstruct only)"
++        required: false
++        type: string
++        default: "[]"
+ 
+ permissions:
+   contents: read
+@@ -61,6 +66,11 @@
+     outputs:
+       receipt: ${{ steps.operation.outputs.receipt }}
+       action_sha256: ${{ steps.operation.outputs.action_sha256 }}
++      workflow_status: ${{ steps.operation.outputs.workflow_status }}
++      independent_verifier: ${{ steps.operation.outputs.independent_verifier }}
++      tool: ${{ steps.operation.outputs.tool }}
++      owner_count: ${{ steps.operation.outputs.owner_count }}
++      owner_head: ${{ steps.operation.outputs.owner_head }}
+     steps:
+       - uses: actions/checkout@v4
+         with:
+@@ -75,10 +85,19 @@
+         env:
+           OPERATION: ${{ inputs.operation || 'read-state' }}
+           IRIS_RECEIPT: ${{ inputs.receipt || '' }}
++          IRIS_RESUME_PATHS_JSON: ${{ inputs.paths || '[]' }}
+         run: python -m continuity_kernel.runtime.actions_adapter "$OPERATION"
+ 
+   owner-readback:
+     needs: run-operation
++    outputs:
++      receipt: ${{ steps.owner.outputs.receipt }}
++      action_sha256: ${{ steps.owner.outputs.action_sha256 }}
++      workflow_status: ${{ steps.owner.outputs.workflow_status }}
++      independent_verifier: ${{ steps.owner.outputs.independent_verifier }}
++      tool: ${{ steps.owner.outputs.tool }}
++      owner_count: ${{ steps.owner.outputs.owner_count }}
++      owner_head: ${{ steps.owner.outputs.owner_head }}
+     permissions:
+       contents: read
+       id-token: write
+@@ -94,6 +113,7 @@
+       - name: Install existing runtime dependencies
+         run: pip install -r requirements.txt
+       - name: Resolve exact prior owner receipt on fresh hosted runner
++        id: owner
+         env:
+           IRIS_RECEIPT: ${{ needs.run-operation.outputs.receipt }}
+           IRIS_EXPECTED_ACTION_SHA: ${{ needs.run-operation.outputs.action_sha256 }}
+--- a/continuity_kernel/agent_events.py
++++ b/continuity_kernel/agent_events.py
+@@ -1,6 +1,6 @@
+ """Observable Agents SDK lifecycle events bridged to the Shell Runtime."""
+ from __future__ import annotations
+-import asyncio, hashlib, json, os, subprocess
++import asyncio, hashlib, json, os, subprocess, threading, uuid
+ from pathlib import Path
+ from typing import Any
+ 
+@@ -8,14 +8,26 @@
+ 
+ class ShellEventRuntime:
+     """Persist observable events and execute only fixed Shell command IDs."""
+-    def __init__(self, workspace: Path, scope_id: str, session_id: str, ledger=None):
++    def __init__(self, workspace: Path, scope_id: str, session_id: str, ledger=None, *, run_evidence_id=None):
+         self.workspace=Path(workspace).resolve(); self.scope_id=scope_id; self.session_id=session_id
+         self.ledger=ledger
++        self.run_evidence_id=run_evidence_id
++        self.recorder_id=run_evidence_id or ("agent-observer-"+uuid.uuid4().hex)
++        self._emit_lock=threading.Lock()
+         self.script=Path(__file__).resolve().parent/"runtime"/"continuity-agent-runtime.sh"
+         self.event_count=0; self.shell_events_written=0; self.ledger_events_written=0; self.warnings=[]
+ 
+     def emit(self, event: str, status: str, details: dict[str, Any] | None=None):
+-        payload=details or {}; event_id=str(payload.get("event_id") or f"{self.session_id}:{self.event_count+1}")
++        # Serialize this recorder's event sequence, including callbacks from to_thread.
++        with self._emit_lock:
++            return self._emit_locked(event,status,details)
++
++    def _emit_locked(self,event,status,details):
++        payload=details or {}
++        ordinal=self.event_count+1
++        event_id=str(payload.get("event_id") or f"{self.run_evidence_id or self.session_id}:{ordinal}")
++        identity=json.dumps([self.scope_id,self.session_id,self.recorder_id,ordinal],ensure_ascii=False,separators=(",",":"))
++        ledger_id="agent-event-"+hashlib.sha256(identity.encode("utf-8")).hexdigest()
+         detail=json.dumps(payload,ensure_ascii=False,sort_keys=True,default=str)[:2000]
+         env=os.environ.copy()
+         env["CK_HOME"]=str(self.workspace/"continuity-kernel"/"agent-events"); env["CK_SESSION"]=self.session_id
+@@ -27,7 +39,9 @@
+         if self.ledger is not None:
+             try:
+                 self.ledger.append("agent_runtime_event",{"scope_id":self.scope_id,"session_id":self.session_id,
+-                    "event_id":event_id,"event":event,"status":status,"details":payload})
++                    "evidence_id":ledger_id,"event_id":event_id,"recorder_id":self.recorder_id,"event_ordinal":ordinal,
++                    **({"run_evidence_id":self.run_evidence_id} if self.run_evidence_id else {}),
++                    "event":event,"status":status,"details":payload})
+                 self.ledger_events_written+=1
+             except Exception as exc: self.warnings.append(f"IRIS_EVENT_WRITE:{type(exc).__name__}")
+         self.event_count+=1
+--- a/continuity_kernel/runtime/actions_adapter.py
++++ b/continuity_kernel/runtime/actions_adapter.py
+@@ -72,7 +72,28 @@
+     return hashlib.sha256(canonical_json(value).encode()).hexdigest()
+ 
+ 
+-def read_owner(store, receipt: dict, expected_digest: str | None = None) -> dict:
++def operation_arguments(operation: str, paths_json: str = "") -> dict:
++    """Translate the existing dispatch choice into the existing tool contract."""
++    if operation not in (*ROUTES, "resume"):
++        raise RuntimeGuardError("ACTIONS_ROUTE_NOT_ALLOWED")
++    try:
++        paths = json.loads(paths_json) if paths_json else []
++    except (TypeError, ValueError):
++        raise RuntimeGuardError("ACTIONS_PATHS_JSON_INVALID") from None
++    # Same path shape and count as resume.reconstruct and its _github_file reader.
++    if (not isinstance(paths, list) or len(paths) > 8
++            or any(not isinstance(path, str) or not path.startswith("knowledge/")
++                   or ".." in path.split("/") or not path.endswith(".md") for path in paths)):
++        raise RuntimeGuardError("ACTIONS_PATHS_INVALID")
++    if paths and operation != "resume-reconstruct":
++        raise RuntimeGuardError("ACTIONS_PATHS_ROUTE_MISMATCH")
++    if operation == "read-state":
++        return {"limit": 20}
++    return {"paths": paths} if paths else {}
++
++
++def read_owner(store, receipt: dict, expected_digest: str | None = None,
++               *, expected_paths: list[str] | None = None) -> dict:
+     """Return metadata and the exact recorded outcome; no tool reexecution."""
+     found = store.read_checkpoint(receipt)
+     recorded = found["record"]["checkpoint"]
+@@ -83,6 +104,13 @@
+     if found["valid"] is not True or action.get("status") != "SUCCESS":
+         raise RuntimeGuardError("ACTIONS_OWNER_RESULT_NOT_SUCCESSFUL")
+     data = action.get("data", {})
++    if expected_paths is not None and action.get("tool_name") == "resume_reconstruct":
++        sources = data.get("sources")
++        if (not isinstance(sources, list)
++                or any(not isinstance(item, dict) or not isinstance(item.get("path"), str)
++                       for item in sources)
++                or [item["path"] for item in sources] != expected_paths):
++            raise RuntimeGuardError("ACTIONS_EXISTING_WORK_PATHS_MISMATCH")
+     result = {"receipt": found["receipt"], "count": found["count"], "head": found["head"],
+               "valid": found["valid"], "action_sha256": actual, "action_status": action["status"],
+               "tool": action.get("tool_name"), "workflow_status": recorded["status"],
+@@ -100,9 +128,11 @@
+     return result
+ 
+ 
+-def run_operation(operation: str, run_id: str, workspace: Path):
++def run_operation(operation: str, run_id: str, workspace: Path, paths_json: str = ""):
+     if operation not in ROUTES:
+         raise RuntimeGuardError("ACTIONS_ROUTE_NOT_ALLOWED")
++    arguments = operation_arguments(operation, paths_json)
++    expected_paths = arguments.get("paths", []) if operation == "resume-reconstruct" else None
+     scoped = jailed_path(workspace, SCOPE)
+     ctx = ToolContext(lambda scope: jailed_path(workspace, scope) if scope == SCOPE
+                       else (_ for _ in ()).throw(RuntimeGuardError("ACTIONS_SCOPE_MISMATCH")))
+@@ -113,25 +143,48 @@
+     work_id = "gha-" + run_id
+     prior = store.find_work_receipt(work_id)
+     if prior is not None:
+-        observed = read_owner(store, prior)
++        observed = read_owner(store, prior, expected_paths=expected_paths)
+         if observed["tool"] != ROUTES[operation]:
+             raise RuntimeGuardError("ACTIONS_EXISTING_WORK_ROUTE_MISMATCH")
+         return {**observed, "execution": "RESUMED_OWNER_RECORD_NO_REEXECUTION"}
+-    options = build_ck_run_arguments(ROUTES[operation], {"limit": 20} if operation == "read-state" else {}, SCOPE)
++    options = build_ck_run_arguments(ROUTES[operation], arguments, SCOPE)
+     result = kernel.run(**options, work_id=work_id)
+     handoff = result.handoff or {}
+     if handoff.get("readback_status") != "OWNER_RECORD_MATCHED":
+         raise RuntimeGuardError("ACTIONS_CK_HANDOFF_UNAVAILABLE")
+     from dataclasses import asdict
+-    observed = read_owner(store, handoff["receipt"], digest(asdict(result.action_result)))
++    observed = read_owner(store, handoff["receipt"], digest(asdict(result.action_result)),
++                          expected_paths=expected_paths)
+     return {**observed, "execution": "EXECUTED_AND_OWNER_RECORDED"}
+ 
+ 
++def write_owner_outputs(output: str, result: dict) -> None:
++    """Transport only bounded read_owner metadata, never authority or source data."""
++    fields = {
++        "receipt": canonical_json(result["receipt"]),
++        "action_sha256": result["action_sha256"],
++        "workflow_status": result["workflow_status"],
++        "independent_verifier": result["independent_verifier"],
++        "tool": result.get("tool") or "",
++        "owner_count": str(result["count"]),
++        "owner_head": result["head"],
++    }
++    # GitHub's name=value file format cannot carry unescaped newlines.
++    # Validate all fields before opening the output file, avoiding partial output.
++    if any(not isinstance(value, str) or "\r" in value or "\n" in value
++           for value in fields.values()):
++        raise RuntimeGuardError("ACTIONS_OWNER_OUTPUT_INVALID")
++    with open(output, "a", encoding="utf-8") as out:
++        out.write("".join(key + "=" + value + "\n" for key, value in fields.items()))
++
++
+ def main() -> int:
+     parser = argparse.ArgumentParser()
+     parser.add_argument("operation", choices=(*ROUTES, "resume"))
+     args = parser.parse_args()
+     try:
++        paths_json = os.environ.get("IRIS_RESUME_PATHS_JSON", "")
++        operation_arguments(args.operation, paths_json)
+         run_id = configure()
+         scope_policy = check_scope_policy()
+         with tempfile.TemporaryDirectory(prefix="iris-actions-") as tmp:
+@@ -144,7 +197,7 @@
+                 result = read_owner(store, receipt, os.environ.get("IRIS_EXPECTED_ACTION_SHA") or None)
+                 result["execution"] = "RESUMED_OWNER_RECORD_NO_REEXECUTION"
+             else:
+-                result = run_operation(args.operation, run_id, root)
++                result = run_operation(args.operation, run_id, root, paths_json)
+         result["scope_policy"] = scope_policy
+         result["run_url"] = f"https://github.com/prasong-me/iris-core-runtime/actions/runs/{run_id}"
+         result["commit"] = os.environ.get("GITHUB_SHA")
+@@ -155,9 +208,7 @@
+             with open(summary, "a", encoding="utf-8") as out:
+                 out.write("## Storage owner read-back\n\n```json\n" + text + "\n```\n")
+         if output := os.environ.get("GITHUB_OUTPUT"):
+-            with open(output, "a", encoding="utf-8") as out:
+-                out.write("receipt=" + canonical_json(result["receipt"]) + "\n")
+-                out.write("action_sha256=" + result["action_sha256"] + "\n")
++            write_owner_outputs(output, result)
+         return 0
+     except (RuntimeGuardError, ValueError) as exc:
+         # Only report bounded error class/code, never credentials, request or record content.
+--- /dev/null
++++ b/iris_core_runtime/agent_attempt.py
+@@ -0,0 +1,111 @@
++"""Direct Agent attempt association in the original scoped evidence owner."""
++from __future__ import annotations
++import re
++from typing import Any
++from .errors import RuntimeGuardError
++from .evidence import EvidenceLedger
++from .security import exclusive_lock
++from .local_agent_output import recover_local_output
++
++RUN = re.compile(r"openai-run-[0-9a-f]{32}\Z")
++TRACE = re.compile(r"iris-trace-[0-9a-f]{32}\Z")
++
++def _valid_run(value):
++    return isinstance(value,str) and RUN.fullmatch(value) is not None
++
++def _valid_request(value):
++    return isinstance(value,str) and bool(value.strip())
++
++def register_agent_attempt(ledger: Any, request_id: str, run_id: str, trace_id: str, model: str):
++    if (not _valid_request(request_id) or not _valid_run(run_id)
++            or not isinstance(trace_id,str) or not TRACE.fullmatch(trace_id)
++            or not isinstance(model,str) or not model.strip()):
++        raise RuntimeGuardError("AGENT_ATTEMPT_IDENTITY_INVALID")
++    # This event is an association; it does not say a provider request was sent.
++    return ledger.append("openai_agent_run_registered", {
++        "evidence_id":run_id+":registered", "run_evidence_id":run_id,
++        "request_evidence_id":request_id, "trace_id":trace_id,
++        "model":model, "status":"attempt_registered",
++    })
++
++def resolve_agent_attempt(ledger: Any, request_id: str, run_id: str | None=None):
++    """Existing authorized owner only. Metadata resolution, no compute, no writes."""
++    if not _valid_request(request_id) or (run_id is not None and not _valid_run(run_id)):
++        raise RuntimeGuardError("AGENT_ATTEMPT_IDENTITY_INVALID")
++    if isinstance(ledger,EvidenceLedger):
++        with exclusive_lock(ledger.lock):
++            rows, _, _ = ledger._read_verify()
++        complete=True
++    else:
++        verified, rows=ledger.read_snapshot(100)
++        if verified.get("valid") is not True or type(verified.get("entries")) is not int:
++            raise RuntimeGuardError("AGENT_ATTEMPT_OWNER_UNVERIFIED")
++        complete=verified["entries"] == len(rows)
++    by_id={}
++    request_runs=set()
++    for i,row in enumerate(rows):
++        p=row.get("payload",{})
++        event=row.get("event_type")
++        if event=="openai_agent_run_registered":
++            identity=p.get("run_evidence_id")
++            if not _valid_run(identity) or p.get("evidence_id")!=identity+":registered":
++                if p.get("request_evidence_id")==request_id:
++                    return {"status":"ATTEMPT_ASSOCIATION_CONFLICT"}
++                continue
++            kind="registered"
++        elif event=="openai_agent_run_completed":
++            identity=p.get("evidence_id")
++            if not _valid_run(identity):
++                if p.get("request_evidence_id")==request_id:
++                    return {"status":"ATTEMPT_ASSOCIATION_CONFLICT"}
++                continue
++            kind="complete"
++        else:
++            continue
++        attempt=by_id.setdefault(identity,{})
++        if kind in attempt:
++            return {"status":"ATTEMPT_ASSOCIATION_CONFLICT"}
++        attempt[kind]=(i,p)
++        if p.get("request_evidence_id")==request_id:
++            request_runs.add(identity)
++    if run_id is None:
++        if not complete:
++            return {"status":"REQUEST_WINDOW_INCOMPLETE"}
++        if len(request_runs)>1:
++            return {"status":"AMBIGUOUS_REQUEST","run_ids":sorted(request_runs)}
++        if not request_runs:
++            return {"status":"ATTEMPT_NOT_RECORDED"}
++        run_id=next(iter(request_runs))
++    attempt=by_id.get(run_id,{})
++    if not attempt:
++        return {"status":"ATTEMPT_NOT_RECORDED" if complete else "OWNER_WINDOW_INCOMPLETE"}
++    for _,p in attempt.values():
++        if p.get("request_evidence_id")!=request_id:
++            return {"status":"ATTEMPT_ASSOCIATION_CONFLICT"}
++    registered=attempt.get("registered")
++    completed=attempt.get("complete")
++    if registered and registered[1].get("status")!="attempt_registered":
++        return {"status":"ATTEMPT_ASSOCIATION_CONFLICT"}
++    if not completed:
++        return {"status":"REGISTERED_OUTCOME_UNRESOLVED","run_id":run_id,
++                "effect_authorized":False}
++    cp=completed[1]
++    if cp.get("status")!="model_completed":
++        return {"status":"ATTEMPT_ASSOCIATION_CONFLICT"}
++    if registered:
++        if (registered[0]>=completed[0] or registered[1].get("trace_id")!=cp.get("trace_id")
++                or registered[1].get("model")!=cp.get("model")):
++            return {"status":"ATTEMPT_ASSOCIATION_CONFLICT"}
++        status="REGISTERED_COMPLETION_RECORDED"
++    else:
++        status="LEGACY_COMPLETION_RECORDED" if complete else "COMPLETION_ASSOCIATION_PARTIAL"
++    return {"status":status,"run_id":run_id,"completion":cp,"effect_authorized":False}
++
++def recover_agent_attempt_output(workspace, ledger, request_id, run_id=None):
++    """Private local owner consumer; no raw remote access or new API route."""
++    resolved=resolve_agent_attempt(ledger,request_id,run_id)
++    if resolved["status"] not in ("REGISTERED_COMPLETION_RECORDED","LEGACY_COMPLETION_RECORDED"):
++        return resolved
++    if not isinstance(ledger,EvidenceLedger):
++        return {**resolved,"output_status":"REMOTE_RESULT_OWNER_UNBOUND"}
++    return {**resolved,"private_result":recover_local_output(workspace,ledger,request_id,resolved["run_id"])}
+--- /dev/null
++++ b/iris_core_runtime/atomic_existing_job_result_r47.py
+@@ -0,0 +1,95 @@
++"""Candidate for the existing claimed-job worker, not a new job or database.
++
++Call ONLY in a private, already-authorized owner connection after an actual
++supported job's operation returns a successful result. Never run compute here.
++Requires psycopg 3 connection in IDLE state and the existing public RPCs.
++"""
++from __future__ import annotations
++import json
++from typing import Any, Mapping
++
++SUCCESS = {"news_collect": "collected", "ledger_verify": "verified"}
++
++def _one(cursor, columns):
++    row = cursor.fetchone()
++    if row is None:
++        return None
++    return dict(row) if isinstance(row, Mapping) else dict(zip(columns, row))
++
++def commit_existing_job_result(conn: Any, *, scope_id: str, job_id: int,
++                               job_key: str, job_type: str, attempt: int,
++                               worker_id: str, result: dict[str, Any],
++                               duration_ms: int = 0) -> dict[str, Any]:
++    if getattr(conn.info.transaction_status, "name", None) != "IDLE":
++        raise RuntimeError("Expected idle owner connection, not nested savepoint")
++    if (job_type not in SUCCESS or not isinstance(result, dict)
++            or result.get("status") != SUCCESS[job_type]):
++        raise ValueError("Expected completed result of an existing registered job type")
++    if type(job_id) is not int or job_id < 1 or type(attempt) is not int or attempt < 1:
++        raise ValueError("Existing job/attempt identity required")
++    if not all(isinstance(x, str) and x for x in (scope_id, job_key, worker_id)):
++        raise ValueError("Existing scope, key, and worker identity required")
++    encoded = json.dumps(result, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
++    evidence_id = f"worker-job-{job_id}-attempt-{attempt}"
++    # Return only after the outer DB transaction really exits. A transport
++    # failure during commit has unknown outcome; use R46 readback, no rerun.
++    with conn.transaction():
++        with conn.cursor() as cur:
++            cur.execute("""SELECT id,scope_id,job_key,job_type,status,attempts,locked_by,
++                                  result = %s::jsonb AS result_matches
++                           FROM public.iris_autonomous_jobs
++                           WHERE id=%s AND scope_id=%s AND job_key=%s
++                           FOR UPDATE""", (encoded,job_id,scope_id,job_key))
++            row = _one(cur, ("id","scope_id","job_key","job_type","status","attempts","locked_by","result_matches"))
++            if not row or row["job_type"] != job_type or row["attempts"] != attempt:
++                raise RuntimeError("JOB_OWNER_OR_ATTEMPT_MISMATCH")
++            # Actual database canonicalization, not cross-language JSON guesses.
++            cur.execute("""SELECT encode(sha256(convert_to(
++                                  public.iris_canonical_json(%s::jsonb),'UTF8')),'hex') AS digest""",
++                        (encoded,))
++            digest = _one(cur, ("digest",))["digest"]
++            payload = json.dumps({
++                "evidence_id": evidence_id, "job_id": job_id, "job_key": job_key,
++                "job_type": job_type, "status": result["status"], "worker_id": worker_id,
++                "result_sha256": digest, "result_owner": "autonomous_job"
++            }, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
++            if row["status"] == "succeeded":
++                if not row["result_matches"]:
++                    raise RuntimeError("COMPLETED_JOB_RESULT_CONFLICT")
++                state = "ALREADY_COMMITTED"
++            else:
++                if row["status"] not in ("running", "recovering") or row["locked_by"] != worker_id:
++                    raise RuntimeError("JOB_LEASE_LOST")
++                cur.execute("""SELECT public.iris_append_evidence(
++                                  %s,'autonomous_job_result',%s::jsonb) AS receipt""",
++                            (scope_id,payload))
++                receipt = _one(cur, ("receipt",))["receipt"]
++                if not isinstance(receipt, dict):
++                    raise RuntimeError("EVIDENCE_RECEIPT_INVALID")
++                # The existing append RPC reports duplicate by ID only.
++                # The following exact read distinguishes equality from conflict.
++                state = "COMMITTED"
++            cur.execute("""SELECT entry_hash
++                           FROM public.iris_evidence_ledger
++                           WHERE scope_id=%s AND evidence_id=%s
++                             AND event_type='autonomous_job_result' AND payload=%s::jsonb""",
++                        (scope_id,evidence_id,payload))
++            evidence = _one(cur, ("entry_hash",))
++            if not evidence or not evidence.get("entry_hash"):
++                raise RuntimeError("EVIDENCE_CONFLICT_OR_MISSING")
++            if state == "COMMITTED":
++                cur.execute("""SELECT id,scope_id,job_key,job_type,status,attempts,locked_by,
++                                      result = %s::jsonb AS result_matches
++                               FROM public.iris_finish_autonomous_job(
++                                   %s,%s,%s::jsonb,NULL,%s)""",
++                            (encoded,job_id,worker_id,encoded,max(0,int(duration_ms))))
++                done = _one(cur, ("id","scope_id","job_key","job_type","status","attempts","locked_by","result_matches"))
++                if (not done or done["id"] != job_id or done["scope_id"] != scope_id
++                        or done["job_key"] != job_key or done["job_type"] != job_type
++                        or done["attempts"] != attempt or done["status"] != "succeeded"
++                        or done["locked_by"] is not None or not done["result_matches"]):
++                    raise RuntimeError("OWNER_FINISH_READBACK_MISMATCH")
++            response = {"state": state, "recorded_completion": True,
++                        "entry_hash": evidence["entry_hash"],
++                        "independent_verification": None}
++    return response
+--- a/iris_core_runtime/autonomous.py
++++ b/iris_core_runtime/autonomous.py
+@@ -1,6 +1,7 @@
+ from __future__ import annotations
+ 
+ import json
++import time
+ import os
+ import socket
+ import uuid
+@@ -14,6 +15,9 @@
+ from .errors import RuntimeGuardError
+ from .news import collect_news
+ from .storage import PostgresEvidenceLedger
++from .atomic_existing_job_result_r47 import commit_existing_job_result, SUCCESS
++from .read_job_history_r48 import read_job_attempt_history
++from .read_remote_job_result_r46 import read_completed_job_result
+ 
+ SCHEMA = """
+ CREATE TABLE IF NOT EXISTS iris_autonomous_jobs (
+@@ -78,6 +82,9 @@
+         if not database_url:
+             raise RuntimeGuardError("DATABASE_URL_REQUIRED_FOR_AUTONOMOUS_WORKER")
+         self.database_url = database_url
++        # Explicit existing backend: consume the already migrated remote owner.
++        # Other modes keep the original standalone worker path.
++        self.owner_rpc_mode = os.getenv("IRIS_STORAGE_BACKEND", "auto").strip().lower() == "postgres"
+         self.scope_id = scope_id
+         self.worker_id = f"{socket.gethostname()}:{uuid.uuid4().hex[:12]}"
+ 
+@@ -128,12 +135,20 @@
+         return inserted
+ 
+     def claim(self):
++        if self.owner_rpc_mode:
++            with self.connect() as conn:
++                row = conn.execute(
++                    "SELECT * FROM public.iris_claim_autonomous_job(%s,%s)",
++                    (self.scope_id,self.worker_id),
++                ).fetchone()
++                conn.commit()
++                return row
+         with self.connect() as conn:
+             row = conn.execute(
+                 """WITH candidate AS (
+                        SELECT id, status
+                        FROM iris_autonomous_jobs
+-                       WHERE status IN ('queued', 'recovery_pending')
++                       WHERE scope_id=%s AND status IN ('queued', 'recovery_pending')
+                          AND run_at <= NOW()
+                        ORDER BY run_at, id
+                        FOR UPDATE SKIP LOCKED
+@@ -150,7 +165,7 @@
+                    FROM candidate
+                    WHERE job.id=candidate.id
+                    RETURNING job.*""",
+-                (self.worker_id,),
++                (self.scope_id,self.worker_id),
+             ).fetchone()
+             conn.commit()
+             return row
+@@ -161,9 +176,13 @@
+                 Path("/tmp/iris-autonomous"),
+                 job["scope_id"],
+                 int(job["payload"].get("max_items_per_feed", 10)),
++                **({"ledger": PostgresEvidenceLedger(self.database_url,job["scope_id"])}
++                   if self.owner_rpc_mode else {}),
+             )
+         if job["job_type"] == "ledger_verify":
+-            return PostgresEvidenceLedger(self.database_url, job["scope_id"]).verify()
++            result = PostgresEvidenceLedger(self.database_url, job["scope_id"]).verify()
++            return ({"status":"verified","verification":result}
++                    if self.owner_rpc_mode else result)
+         raise RuntimeGuardError(f"UNKNOWN_AUTONOMOUS_JOB_TYPE:{job['job_type']}")
+ 
+     def finish(self, job, error: str | None):
+@@ -205,7 +224,126 @@
+                 )
+             conn.commit()
+ 
++    def _history_allows_owner_execution(self, job):
++        # Claim increments attempt. Read every bounded earlier attempt, not just
++        # the immediately previous one. Missing evidence is not proof of no work;
++        # retain existing retry policy for these registered operations.
++        with self.connect() as conn:
++            for attempt in range(1,int(job["attempts"])+1):
++                h=read_job_attempt_history(conn,job["scope_id"],job["job_key"],attempt)
++                if h["classification"]=="NO_EVIDENCE_FOR_ATTEMPT":
++                    continue
++                if (attempt<int(job["attempts"]) and h["classification"]=="PRIOR_ATTEMPT_EVENT"
++                        and h["observed_event_kind"]=="LEGACY_RECOVERY"):
++                    continue
++                return False
++        return True
++
++    def _owner_failure(self, job, result, message, started):
++        # Same locked attempt; do not apply a failure transition to another lease.
++        with self.connect() as conn:
++            with conn.transaction():
++                row=conn.execute(
++                    """SELECT attempts,locked_by,status FROM public.iris_autonomous_jobs
++                       WHERE id=%s AND scope_id=%s AND job_key=%s FOR UPDATE""",
++                    (job["id"],job["scope_id"],job["job_key"]),
++                ).fetchone()
++                if (not row or row["attempts"]!=job["attempts"]
++                        or row["locked_by"]!=self.worker_id
++                        or row["status"] not in ("running","recovering")):
++                    raise RuntimeGuardError("JOB_LEASE_LOST")
++                done=conn.execute(
++                    "SELECT * FROM public.iris_finish_autonomous_job(%s,%s,%s::jsonb,%s,%s)",
++                    (job["id"],self.worker_id,json.dumps(result,ensure_ascii=False,allow_nan=False),
++                     message[:2000],max(0,int((time.monotonic()-started)*1000))),
++                ).fetchone()
++                if (not done or done["id"]!=job["id"] or done["scope_id"]!=job["scope_id"]
++                        or done["attempts"]!=job["attempts"]
++                        or done["status"] not in ("recovery_pending","recovery_failed")):
++                    raise RuntimeGuardError("OWNER_FAILURE_READBACK_MISMATCH")
++            return done["status"]
++
++    def _recover_owner_completion(self, job):
++        # Unknown commit outcome: read original result and receipt; no finish,
++        # no requeue, no execution. Same attempt and existing generation only.
++        with self.connect() as conn:
++            prior=read_completed_job_result(conn,job["scope_id"],job["job_key"])
++            h=read_job_attempt_history(conn,job["scope_id"],job["job_key"],job["attempts"])
++            if (prior["state"]=="EXISTING_RESULT" and prior["job_type"]==job["job_type"]
++                    and h["current_attempt"] and h["recorded_completion"]
++                    and h["classification"] in ("NEW_RECEIPT_MATCH","LEGACY_COMPLETED_MATCH")):
++                return prior["result"]
++            return None
++
++    def _owner_tick(self, max_jobs):
++        # The deployed owner already schedules and recovers its queue. Do not
++        # insert a duplicate minute schedule, initialise tables, or add schema.
++        completed=[]
++        for _ in range(max(1,min(max_jobs,20))):
++            job=self.claim()
++            if job is None:
++                break
++            item={"job_id":job["id"],"job_type":job["job_type"]}
++            try:
++                allowed=self._history_allows_owner_execution(job)
++            except Exception:
++                completed.append({**item,"status":"history_unavailable"})
++                continue
++            if not allowed:
++                # Existing lease recovery remains the owner's function.
++                # No false failure write or repeated compute for prior success.
++                completed.append({**item,"status":"reconciliation_required"})
++                continue
++            started=time.monotonic()
++            try:
++                result=self.execute(job)
++            except Exception:
++                try:
++                    state=self._owner_failure(job,{"status":"recovery_pending"},
++                                              "EXECUTION_FAILED",started)
++                except Exception:
++                    state="completion_unknown"
++                completed.append({**item,"status":state})
++                continue
++            if not isinstance(result,dict) or result.get("status")!=SUCCESS.get(job["job_type"]):
++                retained=result if isinstance(result,dict) else {"status":"recovery_pending"}
++                try:
++                    state=self._owner_failure(job,retained,"RECOVERY_REQUIRED",started)
++                except Exception:
++                    state="completion_unknown"
++                completed.append({**item,"status":state})
++                continue
++            # Compute has returned. Never fall through to the execution failure
++            # branch if the commit/response is uncertain.
++            try:
++                with self.connect() as conn:
++                    commit_existing_job_result(
++                        conn,scope_id=job["scope_id"],job_id=job["id"],job_key=job["job_key"],
++                        job_type=job["job_type"],attempt=job["attempts"],worker_id=self.worker_id,
++                        result=result,duration_ms=int((time.monotonic()-started)*1000))
++            except Exception:
++                try:
++                    retained=self._recover_owner_completion(job)
++                    exact=(retained is not None and
++                           json.dumps(retained,sort_keys=True,ensure_ascii=False,allow_nan=False)==
++                           json.dumps(result,sort_keys=True,ensure_ascii=False,allow_nan=False))
++                except Exception:
++                    exact=False
++                if exact:
++                    completed.append({**item,"status":"succeeded","completion_source":"owner_readback","result":retained})
++                else:
++                    # Preserve computed result privately in this caller for
++                    # follow-up; not a new owner receipt or automatic rerun.
++                    completed.append({**item,"status":"completion_unknown","result":result})
++                continue
++            completed.append({**item,"status":"succeeded","completion_source":"owner_commit","result":result})
++        return {"status":("recovery" if any(j["status"]!="succeeded" for j in completed)
++                           else "processed" if completed else "idle"),
++                "scheduled":0,"processed":len(completed),"jobs":completed,"worker_id":self.worker_id}
++
+     def tick(self, max_jobs: int = 5):
++        if self.owner_rpc_mode:
++            return self._owner_tick(max_jobs)
+         self.initialize()
+         scheduled = self.schedule_recurring()
+         completed = []
+@@ -277,7 +415,14 @@
+         os.getenv("IRIS_AUTONOMOUS_SCOPE", "default"),
+     )
+     result = worker.tick()
+-    print(json.dumps(result, ensure_ascii=False, default=str))
++    if worker.owner_rpc_mode:
++        # The owner already holds the private result. CLI/logs need only status.
++        print(json.dumps({"status":result["status"],"scheduled":result["scheduled"],
++                          "processed":result["processed"],
++                          "jobs":[{"status":j["status"],"job_type":j["job_type"]}
++                                  for j in result["jobs"]]},ensure_ascii=False))
++    else:
++        print(json.dumps(result, ensure_ascii=False, default=str))
+     # Pending recovery is a successfully scheduled continuation. Only exhausted
+     # recovery is terminally unsuccessful and should fail the workflow run.
+     return 1 if any(job["status"] == "recovery_failed" for job in result["jobs"]) else 0
+--- a/iris_core_runtime/controller.py
++++ b/iris_core_runtime/controller.py
+@@ -4,7 +4,8 @@
+ from typing import Any
+ from .errors import RuntimeGuardError, RouteAttemptsExceeded
+ from .evidence import EvidenceLedger
+-from .routes import RUNNERS,RouteResult,RouteSpec
++from .dispatch_result import retain_dispatch_output, recover_dispatch_result
++from .routes import RUNNERS,RouteResult,RouteSpec,RoutePreparationError
+ from .security import exclusive_lock,jailed_path
+ 
+ @dataclass(frozen=True)
+@@ -32,16 +33,25 @@
+         spec=self.config.routes[route_id]; runner=RUNNERS[spec.kind]; results=[]
+         for attempt in range(1,self.config.max_attempts_on_route+1):
+             try: result=runner.run(spec,payload,self.workspace)
+-            except Exception as exc: result=RouteResult(route_id,False,error=f'ROUTE_EXCEPTION:{type(exc).__name__}:{exc}')
++            except RoutePreparationError as exc:
++                result=RouteResult(route_id,False,error=f'ROUTE_EXCEPTION:{type(exc).__name__}:{exc}',
++                                   effect_observation='NOT_INVOKED')
++            except Exception as exc:
++                result=RouteResult(route_id,False,error=f'ROUTE_EXCEPTION:{type(exc).__name__}:{exc}')
+             results.append(result)
+             if result.ok: return result,results
++            if result.effect_observation == 'HTTP_ACKNOWLEDGED_OUTPUT_UNAVAILABLE':
++                exc=RouteAttemptsExceeded('HTTP_ACKNOWLEDGED_OUTPUT_UNAVAILABLE')
++                exc.results=results
++                exc.stop_failover=True
++                raise exc
+         exc=RouteAttemptsExceeded(f'MAX_ATTEMPTS_EXHAUSTED:{route_id}:{self.config.max_attempts_on_route}'); exc.results=results; raise exc
+     def dispatch(self,evidence_id: str,payload: dict[str,Any])->dict[str,Any]:
+         if not isinstance(evidence_id,str) or not evidence_id.strip(): raise RuntimeGuardError('EVIDENCE_ID_REQUIRED')
+         if not isinstance(payload,dict): raise RuntimeGuardError('PAYLOAD_MUST_BE_OBJECT')
+         with exclusive_lock(self.lock):
+             self.ledger.append('DISPATCH_STARTED',{'evidence_id':evidence_id,'primary_route':self.config.primary_route,'secondary_route':self.config.secondary_route})
+-            route_results=[]; selected=None
++            route_results=[]; selected=None; acknowledged_output_missing=False
+             for route_id in (self.config.primary_route,self.config.secondary_route):
+                 try:
+                     result,attempts=self._run_route(route_id,payload); route_results.extend(attempts)
+@@ -49,6 +59,9 @@
+                 except RouteAttemptsExceeded as exc:
+                     attempts=getattr(exc,'results',None) or [RouteResult(route_id,False,error=str(exc))]
+                     route_results.extend(attempts)
++                    if getattr(exc,'stop_failover',False):
++                        acknowledged_output_missing=True
++                        break
+             success = selected is not None
+             final = {
+                 'evidence_id': evidence_id,
+@@ -56,17 +69,31 @@
+                 'status': 'succeeded' if success else 'recovery_pending',
+                 'selected_route': selected.route_id if selected else None,
+                 'attempts': [
+-                    {'route_id': r.route_id, 'ok': r.ok, 'error': r.error, 'returncode': r.returncode}
++                    {'route_id': r.route_id, 'ok': r.ok, 'error': r.error, 'returncode': r.returncode,
++                     'effect_observation': r.effect_observation, 'response_capture': r.response_capture}
+                     for r in route_results
+                 ],
+             }
++            # This records uncertainty even when a different route later returned.
++            # It is not an invented idempotency grant or a new retry policy.
++            final['prior_effect_unresolved'] = any(
++                not r.ok and r.effect_observation != 'NOT_INVOKED' for r in route_results
++            )
++            if success:
++                # Route operation succeeded independently from retaining its returned value.
++                final['output_retention'] = retain_dispatch_output(
++                    self.workspace, self.ledger, evidence_id, selected.output,
++                )
+             if not success:
+                 recovery = {
+                     'status': 'recovery_pending',
+-                    'cause': 'ALL_CONFIGURED_ROUTES_EXHAUSTED',
++                    'cause': ('ROUTE_ACKNOWLEDGED_OUTPUT_UNAVAILABLE' if acknowledged_output_missing
++                              else 'ALL_CONFIGURED_ROUTES_EXHAUSTED'),
+                     'automatic_retry': False,
+                     'retry_safety': 'UNKNOWN',
+-                    'next_action': 'Inspect route failures and reconcile possible side effects before retrying.',
++                    'next_action': ('Recover the acknowledged response from the existing target before retrying.'
++                                    if acknowledged_output_missing else
++                                    'Inspect route failures and reconcile possible side effects before retrying.'),
+                 }
+                 final['recovery'] = recovery
+                 self.ledger.append(
+@@ -83,3 +110,7 @@
+                 {**final, 'evidence_id': evidence_id + ':result', 'correlation_id': evidence_id},
+             )
+             return final
++
++    def recover_result(self, evidence_id: str) -> dict[str, Any]:
++        """Private source-side readback, not a dispatch or new API endpoint."""
++        return recover_dispatch_result(self.workspace, self.ledger, evidence_id)
+--- /dev/null
++++ b/iris_core_runtime/dispatch_result.py
+@@ -0,0 +1,113 @@
++"""Use the existing scoped dispatch ledger and file owner, not a new route."""
++from __future__ import annotations
++import hashlib
++import json
++import math
++from pathlib import Path
++from typing import Any
++from .evidence import EvidenceLedger
++from .errors import RuntimeGuardError
++from .security import exclusive_lock, jailed_path, retain_exact_file
++
++def _validate_id(evidence_id):
++    if not isinstance(evidence_id, str) or not evidence_id.strip():
++        raise RuntimeGuardError("EVIDENCE_ID_REQUIRED")
++
++def _path(workspace, evidence_id):
++    _validate_id(evidence_id)
++    name = hashlib.sha256(evidence_id.encode("utf-8")).hexdigest()
++    return jailed_path(workspace, f"dispatch-results/{name}.result")
++
++def _is_json(value):
++    if value is None or type(value) in (str, bool, int):
++        return True
++    if type(value) is float:
++        return math.isfinite(value)
++    if type(value) is list:
++        return all(_is_json(x) for x in value)
++    if type(value) is dict:
++        return all(type(k) is str and _is_json(v) for k, v in value.items())
++    return False
++
++def _encode(output):
++    if isinstance(output, str):
++        return "utf8-text", output.encode("utf-8")
++    if not _is_json(output):
++        raise TypeError("NON_JSON_ROUTE_OUTPUT")
++    return "json-value", json.dumps(output, ensure_ascii=False, sort_keys=True,
++        separators=(",", ":"), allow_nan=False).encode("utf-8")
++
++def retain_dispatch_output(workspace: Path, ledger: Any, evidence_id: str, output: Any):
++    # Remote paths retain existing result *metadata*, not private output bytes.
++    if not isinstance(ledger, EvidenceLedger) or ledger.root != workspace.resolve():
++        return {"status": "REMOTE_RESULT_OWNER_UNBOUND"}
++    try:
++        encoding, content = _encode(output)
++    except (TypeError, ValueError, UnicodeError, RecursionError, OverflowError):
++        return {"status": "OUTPUT_REPRESENTATION_UNSUPPORTED"}
++    try:
++        target = _path(workspace, evidence_id)
++        retain_exact_file(workspace, target, content)
++    except (OSError, RuntimeGuardError, UnicodeError):
++        return {"status": "OUTPUT_RETENTION_UNRESOLVED"}
++    return {
++        "status": "RETAINED_LOCAL",
++        "artifact": {"kind": "scoped_local_file", "name": target.relative_to(workspace.resolve()).as_posix()},
++        "encoding": encoding, "bytes": len(content), "sha256": hashlib.sha256(content).hexdigest(),
++    }
++
++def recover_dispatch_result(workspace: Path, ledger: Any, evidence_id: str):
++    _validate_id(evidence_id)
++    is_local = isinstance(ledger, EvidenceLedger)
++    if is_local:
++        if ledger.root != workspace.resolve():
++            raise RuntimeGuardError("LOCAL_FILE_OWNER_REQUIRED")
++        # The existing local owner verifies its full chain under the original lock.
++        with exclusive_lock(ledger.lock):
++            entries, _, _ = ledger._read_verify()
++        complete = True
++    else:
++        verification, entries = ledger.read_snapshot(100)
++        if verification.get("valid") is not True or type(verification.get("entries")) is not int:
++            raise RuntimeGuardError("DISPATCH_OWNER_UNVERIFIED")
++        complete = verification["entries"] == len(entries)
++    lookup = {r.get("payload", {}).get("evidence_id"): r for r in entries}
++    start = lookup.get(evidence_id)
++    finish = lookup.get(evidence_id + ":result")
++    if start and start.get("event_type") != "DISPATCH_STARTED":
++        return {"status": "EVIDENCE_ID_CONFLICT"}
++    if not finish:
++        if start:
++            return {"status": "STARTED_RESULT_UNRESOLVED"}
++        return {"status": "NOT_RECORDED" if complete else "OWNER_WINDOW_INCOMPLETE"}
++    p = finish.get("payload", {})
++    if (finish.get("event_type") != "DISPATCH_FINISHED"
++            or p.get("correlation_id") != evidence_id or (complete and not start)
++            or (p.get("success"), p.get("status")) not in ((True,"succeeded"), (False,"recovery_pending"))):
++        return {"status": "EVIDENCE_ID_CONFLICT"}
++    # Result metadata is already recorded; no operation is invoked.
++    answer = {"status": "RECORDED_DISPATCH_RESULT", "result": p,
++              "owner_evidence_read_back": True, "effect_authorized": False}
++    retain = p.get("output_retention", {})
++    if p["success"] is not True or retain.get("status") != "RETAINED_LOCAL":
++        return answer
++    if not is_local:
++        return {**answer, "output_status": "LOCAL_RESULT_OWNER_REQUIRED"}
++    target = _path(workspace, evidence_id)
++    expected = {"kind":"scoped_local_file","name":target.relative_to(workspace.resolve()).as_posix()}
++    if retain.get("artifact") != expected:
++        raise RuntimeGuardError("DISPATCH_OUTPUT_ASSOCIATION_MISMATCH")
++    try:
++        data = target.read_bytes()
++    except FileNotFoundError:
++        return {**answer, "output_status":"RESULT_BYTES_UNAVAILABLE"}
++    if len(data) != retain.get("bytes") or hashlib.sha256(data).hexdigest() != retain.get("sha256"):
++        raise RuntimeGuardError("DISPATCH_OUTPUT_BYTES_MISMATCH")
++    text = data.decode("utf-8")
++    if retain.get("encoding") == "utf8-text":
++        output = text
++    elif retain.get("encoding") == "json-value":
++        output = json.loads(text)
++    else:
++        raise RuntimeGuardError("DISPATCH_OUTPUT_ENCODING_UNKNOWN")
++    return {**answer, "output_status":"RECOVERED_EXISTING_OUTPUT", "output":output}
+--- /dev/null
++++ b/iris_core_runtime/local_agent_output.py
+@@ -0,0 +1,71 @@
++"""Local-file owner result recovery. No compute, new ledger, or network route."""
++from __future__ import annotations
++
++import hashlib
++import re
++from pathlib import Path
++from typing import Any
++
++from .evidence import EvidenceLedger
++from .errors import RuntimeGuardError
++from .security import jailed_path, retain_exact_file, exclusive_lock
++
++def _path(workspace: Path, run_id: str) -> Path:
++    if not isinstance(run_id, str) or not re.fullmatch(r"openai-run-[0-9a-f]{32}", run_id):
++        raise RuntimeGuardError("INVALID_LOCAL_RESULT_RUN_ID")
++    return jailed_path(workspace, f"agent-results/{run_id}.txt")
++
++def _same_owner(workspace: Path, ledger: EvidenceLedger) -> None:
++    if not isinstance(ledger, EvidenceLedger) or ledger.root != workspace.resolve():
++        raise RuntimeGuardError("LOCAL_FILE_OWNER_REQUIRED")
++
++def retain_local_output(workspace: Path, ledger: EvidenceLedger,
++                        run_id: str, output_text: str) -> dict[str, str]:
++    """Save bytes before the completion evidence is appended. Never overwrite."""
++    _same_owner(workspace, ledger)
++    target = _path(workspace, run_id)
++    retain_exact_file(workspace, target, output_text.encode("utf-8"))
++    return {"kind": "scoped_local_file", "name": target.relative_to(workspace.resolve()).as_posix()}
++
++def recover_local_output(workspace: Path, ledger: EvidenceLedger, request_id: str,
++                         run_id: str | None = None) -> dict[str, Any]:
++    """Recover privately from a verified owner snapshot; never start a new run."""
++    _same_owner(workspace, ledger)
++    if run_id is not None:
++        _path(workspace, run_id)
++    # This owner already verifies the complete existing file under its lock.
++    # Use the same verification, not the bounded ordinary presentation window.
++    with exclusive_lock(ledger.lock):
++        entries, _, _ = ledger._read_verify()
++    complete_window = True
++    matches = [
++        e["payload"] for e in entries
++        if e.get("event_type") == "openai_agent_run_completed"
++        and (e.get("payload") or {}).get("request_evidence_id") == request_id
++        and (run_id is None or (e.get("payload") or {}).get("evidence_id") == run_id)
++    ]
++    # Without the exact run ID, a truncated window cannot rule out ambiguity.
++    if run_id is None and not complete_window:
++        return {"status": "REQUEST_WINDOW_INCOMPLETE"}
++    if len(matches) != 1:
++        return {"status": "AMBIGUOUS_REQUEST" if matches else
++                "NOT_RECORDED" if complete_window else "NOT_IN_RETURNED_WINDOW"}
++    p = matches[0]
++    if p.get("status") != "model_completed":
++        return {"status": "COMPLETION_NOT_RECORDED"}
++    target = _path(workspace, p["evidence_id"])
++    expected_ref = {"kind": "scoped_local_file", "name": target.relative_to(workspace.resolve()).as_posix()}
++    if p.get("output_artifact") != expected_ref:
++        return {"status": "RESULT_NOT_RETAINED"}
++    try:
++        data = target.read_bytes()
++    except FileNotFoundError:
++        return {"status": "RESULT_BYTES_UNAVAILABLE"}
++    if hashlib.sha256(data).hexdigest() != p["output_sha256"]:
++        raise RuntimeGuardError("LOCAL_RESULT_BYTES_MISMATCH")
++    text = data.decode("utf-8")
++    if len(text) != p["output_chars"]:
++        raise RuntimeGuardError("LOCAL_RESULT_LENGTH_MISMATCH")
++    return {"status": "RECOVERED_EXISTING_RESULT", "final_output": text,
++            "task_execution_status": "UNKNOWN",
++            "owner_evidence_read_back": True}
+--- a/iris_core_runtime/news.py
++++ b/iris_core_runtime/news.py
+@@ -46,8 +46,8 @@
+     }
+ 
+ 
+-def collect_news(workspace: Any, scope_id: str, max_items_per_feed: int = 15, timeout: int = 12) -> dict[str, Any]:
+-    ledger = get_ledger(workspace, scope_id)
++def collect_news(workspace: Any, scope_id: str, max_items_per_feed: int = 15, timeout: int = 12, *, ledger: Any = None) -> dict[str, Any]:
++    ledger = get_ledger(workspace, scope_id) if ledger is None else ledger
+     collected: list[dict[str, Any]] = []
+     errors: list[dict[str, str]] = []
+     feed_counts: dict[str, int] = {}
+--- a/iris_core_runtime/openai_runtime.py
++++ b/iris_core_runtime/openai_runtime.py
+@@ -14,7 +14,10 @@
+ from typing import Any
+ 
+ from .errors import RuntimeGuardError
++from .evidence import EvidenceLedger
++from .local_agent_output import retain_local_output
+ from .storage import get_ledger, storage_backend_name
++from .agent_attempt import register_agent_attempt
+ from .tools import ToolContext, dispatch
+ from continuity_kernel.agent_events import AgentLifecycleHooks, ShellEventRuntime, SHELL_COMMANDS
+ 
+@@ -45,8 +48,9 @@
+         raise RuntimeGuardError("OPENAI_AGENTS_SDK_NOT_INSTALLED") from exc
+ 
+     trace_id = "iris-trace-" + uuid.uuid4().hex
++    run_evidence_id = "openai-run-" + uuid.uuid4().hex
+     ledger = await asyncio.to_thread(get_ledger, workspace, scope_id)
+-    recorder = ShellEventRuntime(workspace, scope_id, evidence_id, ledger=ledger)
++    recorder = ShellEventRuntime(workspace, scope_id, evidence_id, ledger=ledger, run_evidence_id=run_evidence_id)
+     lifecycle = AgentLifecycleHooks(recorder, trace_id)
+ 
+     class RuntimeHooks(RunHooks):
+@@ -184,6 +188,11 @@
+         trace_metadata={"scope_id": scope_id, "request_evidence_id": evidence_id},
+         trace_include_sensitive_data=False,
+     )
++    # The owner's exact attempt association is recorded before the provider call.
++    # Registration is a distinct state, not evidence of actual model execution.
++    await asyncio.to_thread(
++        register_agent_attempt, ledger, evidence_id, run_evidence_id, trace_id, model
++    )
+     try:
+         result = await Runner.run(
+             agent,
+@@ -201,7 +210,6 @@
+         if isinstance(final_output, str)
+         else json.dumps(final_output, ensure_ascii=False, default=str)
+     )
+-    run_evidence_id = "openai-run-" + uuid.uuid4().hex
+     payload = {
+         "evidence_id": run_evidence_id,
+         "request_evidence_id": evidence_id,
+@@ -220,6 +228,10 @@
+         "output_chars": len(output_text),
+     }
+     try:
++        if isinstance(ledger, EvidenceLedger):
++            payload["output_artifact"] = await asyncio.to_thread(
++                retain_local_output, workspace, ledger, run_evidence_id, output_text
++            )
+         await asyncio.to_thread(ledger.append, "openai_agent_run_completed", payload)
+         await recorder.emit_async("agent_run_completed", "OBSERVED", {
+             "trace_id": trace_id, "evidence_id": run_evidence_id,
+--- /dev/null
++++ b/iris_core_runtime/read_job_history_r48.py
+@@ -0,0 +1,102 @@
++"""Read-only, generation-aware classification of one existing job attempt.
++
++Uses existing SQL owner and canonical JSON. No result content is returned.
++Call with a private, already-authorized PostgreSQL connection; no compute,
++new evidence, finish, claim, or owner mutation.
++"""
++from __future__ import annotations
++from typing import Any, Mapping
++
++SELECTED = """
++ SELECT j.id,j.scope_id,j.job_key,j.job_type,j.status,j.attempts,j.locked_by,j.result,
++        %s::integer AS target_attempt
++ FROM public.iris_autonomous_jobs j
++ WHERE j.scope_id=%s AND j.job_key=%s
++"""
++BODY = """
++, joined AS (
++ SELECT j.*, e.event_type,e.payload,e.entry_hash,
++   CASE j.job_type WHEN 'news_collect' THEN 'collected'
++                   WHEN 'ledger_verify' THEN 'verified' END AS success_status,
++   jsonb_build_object(
++      'evidence_id','worker-job-'||j.id||'-attempt-'||j.target_attempt,
++      'job_id',j.id,'job_key',j.job_key,'job_type',j.job_type,
++      'status',e.payload->>'status',
++      'worker_id',e.payload->>'worker_id') AS base
++ FROM selected j LEFT JOIN public.iris_evidence_ledger e
++   ON e.scope_id=j.scope_id AND e.evidence_id='worker-job-'||j.id||'-attempt-'||j.target_attempt
++), flags AS (
++ SELECT *,
++  coalesce(event_type='autonomous_job_result'
++      AND jsonb_typeof(payload->'worker_id')='string'
++      AND length(payload->>'worker_id')>0
++      AND payload->>'status' IN (success_status,'recovery_pending'),false) AS common_event,
++  coalesce(payload-'result_summary'=base
++      AND jsonb_typeof(payload->'result_summary')='object'
++      AND CASE WHEN payload->>'status'='recovery_pending' THEN
++           job_type='news_collect' AND payload->'result_summary'->>'status'='recovery_pending'
++         WHEN job_type='news_collect' THEN
++           jsonb_typeof(payload->'result_summary'->'new_items')='number'
++           AND jsonb_typeof(payload->'result_summary'->'feeds')='object'
++           AND payload->'result_summary'=jsonb_build_object(
++             'new_items',payload->'result_summary'->'new_items',
++             'feeds',payload->'result_summary'->'feeds')
++         WHEN job_type='ledger_verify' THEN
++           payload->'result_summary'->>'status'='verified'
++           AND jsonb_typeof(payload->'result_summary'->'verification')='object'
++         ELSE false END,false) AS legacy_layout,
++  coalesce(payload=base||jsonb_build_object('result_summary',
++      CASE job_type WHEN 'news_collect' THEN jsonb_build_object(
++        'new_items',result->'new_items','feeds',result->'feeds') ELSE result END),false) AS legacy_exact,
++  coalesce(payload=base||jsonb_build_object('result_owner','autonomous_job',
++      'result_sha256',encode(sha256(convert_to(public.iris_canonical_json(result),'UTF8')),'hex')),false) AS atomic_exact,
++  coalesce(jsonb_typeof(result)='object' AND result<>'{}'::jsonb
++      AND result->>'status'=success_status,false) AS retained_success,
++  coalesce(payload-ARRAY['result_owner','result_sha256']=base
++      AND payload->>'status'=success_status
++      AND payload->>'result_owner'='autonomous_job'
++      AND payload->>'result_sha256' ~ '^[0-9a-f]{64}$',false) AS new_layout
++ FROM joined
++)
++SELECT CASE
++ WHEN success_status IS NULL THEN 'UNSUPPORTED_JOB_TYPE'
++ WHEN target_attempt>attempts THEN 'ATTEMPT_NOT_OBSERVED'
++ WHEN entry_hash IS NULL THEN 'NO_EVIDENCE_FOR_ATTEMPT'
++ WHEN NOT common_event OR NOT (legacy_layout OR new_layout) THEN 'EVIDENCE_CONFLICT'
++ WHEN target_attempt<attempts THEN 'PRIOR_ATTEMPT_EVENT'
++ WHEN legacy_layout AND payload->>'status'='recovery_pending'
++      AND status<>'succeeded' THEN 'LEGACY_RECOVERY_EVENT'
++ WHEN status='succeeded' AND retained_success AND payload->>'status'=success_status AND legacy_layout AND legacy_exact
++      THEN 'LEGACY_COMPLETED_MATCH'
++ WHEN status='succeeded' AND retained_success AND atomic_exact THEN 'NEW_RECEIPT_MATCH'
++ WHEN status='succeeded' THEN 'COMPLETION_METADATA_CONFLICT'
++ WHEN legacy_layout AND (locked_by IS NULL OR locked_by=payload->>'worker_id')
++      THEN 'LEGACY_EVENT_WITHOUT_CURRENT_COMPLETION'
++ WHEN new_layout THEN 'NEW_EVENT_WITHOUT_CURRENT_COMPLETION'
++ ELSE 'EVIDENCE_CONFLICT'
++ END AS classification,
++ target_attempt=attempts AS current_attempt,
++ status='succeeded' AND target_attempt=attempts AS recorded_completion,
++ entry_hash IS NOT NULL AS evidence_present,
++ CASE WHEN common_event AND legacy_layout AND payload->>'status'='recovery_pending'
++      THEN 'LEGACY_RECOVERY'
++      WHEN common_event AND legacy_layout THEN 'LEGACY_SUCCESS'
++      WHEN common_event AND new_layout THEN 'NEW_RESULT_REFERENCE'
++      ELSE 'UNKNOWN' END AS observed_event_kind
++FROM flags
++"""
++QUERY = "WITH selected AS (" + SELECTED + ")" + BODY
++
++def read_job_attempt_history(conn: Any, scope_id: str, job_key: str, attempt: int) -> dict[str, Any]:
++    if not scope_id or not job_key or type(attempt) is not int or attempt < 1:
++        raise ValueError("Existing scope, job key and positive attempt required")
++    with conn.cursor() as cur:
++        cur.execute(QUERY,(attempt,scope_id,job_key))
++        row=cur.fetchone()
++    if row is None:
++        return {"classification":"NO_MATCH","independent_verification":None}
++    columns=("classification","current_attempt","recorded_completion","evidence_present","observed_event_kind")
++    observed=dict(row) if isinstance(row, Mapping) else dict(zip(columns,row))
++    # Recorded matches do not imply the legacy write was atomic or even that
++    # a newer-shaped receipt was committed atomically. No auto execution.
++    return {k:observed[k] for k in columns}|{"independent_verification":None}
+--- /dev/null
++++ b/iris_core_runtime/read_remote_job_result_r46.py
+@@ -0,0 +1,51 @@
++"""Reuse an existing autonomous job's result through its already bound owner.
++
++This does not support direct /ai/run jobs, claim work, start compute, update or
++write storage, or discover credentials. The DB connection is a private,
++authorized connection already owned by the worker/consumer.
++"""
++from __future__ import annotations
++from typing import Any, Mapping
++
++QUERY = """
++SELECT job_type,status,result
++FROM public.iris_autonomous_jobs
++WHERE scope_id = %s AND job_key = %s
++"""
++
++def read_completed_job_result(conn: Any, scope_id: str, job_key: str) -> dict[str, Any]:
++    """One parameterized read of the pre-existing scope+key, never a rerun."""
++    if not isinstance(scope_id, str) or not scope_id or not isinstance(job_key, str) or not job_key:
++        raise ValueError("An existing scope and job key are required")
++    with conn.cursor() as cursor:
++        cursor.execute(QUERY, (scope_id, job_key))
++        row = cursor.fetchone()
++    if row is None:
++        return {"state": "NO_MATCH", "result": None}
++    if isinstance(row, Mapping):
++        job_type, status, result = row["job_type"], row["status"], row["result"]
++    else:
++        job_type, status, result = row
++    if status != "succeeded":
++        return {"state": "NOT_COMPLETED", "job_type": job_type,
++                "recorded_status": status, "result": None}
++    if not isinstance(result, dict) or not result:
++        return {"state": "NO_RETAINED_RESULT", "job_type": job_type,
++                "recorded_status": status, "result": None}
++    # The JSON object is private owner data, not a newly verified result.
++    return {"state": "EXISTING_RESULT", "job_type": job_type,
++            "recorded_status": status, "result": result,
++            "independent_verification": None}
++
++def presentation_projection(observation: dict[str, Any]) -> dict[str, Any]:
++    """A bounded status-only view; do not export the original job's payload."""
++    return {
++        "historical_owner_observation": True,
++        "state": observation.get("state") if observation.get("state") in {
++            "NO_MATCH", "NOT_COMPLETED", "NO_RETAINED_RESULT", "EXISTING_RESULT"
++        } else "UNKNOWN",
++        "recorded_completion": observation.get("recorded_status") == "succeeded",
++        "retained_object_present": isinstance(observation.get("result"), dict)
++            and bool(observation["result"]),
++        "independent_verification": None,
++    }
+--- a/iris_core_runtime/routes.py
++++ b/iris_core_runtime/routes.py
+@@ -1,5 +1,5 @@
+ from __future__ import annotations
+-import importlib, json, subprocess, urllib.request
++import importlib, json, subprocess, urllib.request, urllib.error
+ from dataclasses import dataclass, field
+ from pathlib import Path
+ from typing import Any, Callable
+@@ -18,6 +18,11 @@
+     output: Any=None
+     error: str|None=None
+     returncode: int|None=None
++    effect_observation: str="UNCLASSIFIED"
++    response_capture: str|None=None
++
++class RoutePreparationError(RuntimeGuardError):
++    """Known local preparation failure before the configured operation."""
+ 
+ class RouteRunner:
+     def run(self, spec: RouteSpec, payload: dict[str,Any], workspace: Path) -> RouteResult:
+@@ -27,34 +32,77 @@
+     """Runs an explicitly configured executable; never invokes a shell."""
+     def run(self,spec,payload,workspace):
+         argv=spec.config.get('argv')
+-        if not isinstance(argv,list) or not argv or not all(isinstance(x,str) for x in argv): raise RuntimeGuardError('COMMAND_ROUTE_ARGV_REQUIRED')
+-        timeout=int(spec.config.get('timeout_seconds',20))
+-        if not 1<=timeout<=90: raise RuntimeGuardError('COMMAND_ROUTE_TIMEOUT_OUT_OF_RANGE')
++        if not isinstance(argv,list) or not argv or not all(isinstance(x,str) for x in argv):
++            raise RoutePreparationError('COMMAND_ROUTE_ARGV_REQUIRED')
++        try:
++            timeout=int(spec.config.get('timeout_seconds',20))
++            input_text=json.dumps(payload)
++        except (TypeError,ValueError,OverflowError) as exc:
++            raise RoutePreparationError(f'COMMAND_ROUTE_PREPARATION:{type(exc).__name__}') from exc
++        if not 1<=timeout<=90: raise RoutePreparationError('COMMAND_ROUTE_TIMEOUT_OUT_OF_RANGE')
+         try:
+-            proc=subprocess.run(argv,input=json.dumps(payload),text=True,capture_output=True,timeout=timeout,cwd=str(workspace),check=False)
+-            return RouteResult(spec.route_id,proc.returncode==0,proc.stdout,proc.stderr[-2000:] or None,proc.returncode)
+-        except subprocess.TimeoutExpired: return RouteResult(spec.route_id,False,error='ROUTE_TIMEOUT',returncode=124)
++            proc=subprocess.run(argv,input=input_text,text=True,capture_output=True,timeout=timeout,cwd=str(workspace),check=False)
++            observed="PROCESS_EXIT_ZERO" if proc.returncode==0 else "PROCESS_EXIT_NONZERO_EFFECT_UNKNOWN"
++            return RouteResult(spec.route_id,proc.returncode==0,proc.stdout,proc.stderr[-2000:] or None,proc.returncode,
++                               effect_observation=observed)
++        except subprocess.TimeoutExpired:
++            return RouteResult(spec.route_id,False,error='ROUTE_TIMEOUT',returncode=124,
++                               effect_observation="PROCESS_TIMEOUT_EFFECT_UNKNOWN")
++        except Exception as exc:
++            return RouteResult(spec.route_id,False,error=f'ROUTE_EXCEPTION:{type(exc).__name__}:{exc}',
++                               effect_observation="PROCESS_OUTCOME_UNKNOWN")
+ 
+ class HttpJsonRouteRunner(RouteRunner):
+-    """POSTs JSON to a configured HTTPS endpoint; HTTP errors fail closed."""
++    """POSTs JSON to a configured HTTPS endpoint; preserve observed response boundary."""
+     def run(self,spec,payload,workspace):
+         url=spec.config.get('url','')
+-        if not isinstance(url,str) or not url.startswith('https://'): raise RuntimeGuardError('HTTP_ROUTE_REQUIRES_HTTPS')
+-        req=urllib.request.Request(url,data=json.dumps(payload).encode(),headers={'Content-Type':'application/json'},method='POST')
++        if not isinstance(url,str) or not url.startswith('https://'):
++            raise RoutePreparationError('HTTP_ROUTE_REQUIRES_HTTPS')
+         try:
+-            with urllib.request.urlopen(req,timeout=min(int(spec.config.get('timeout_seconds',15)),60)) as response:
+-                body=response.read(1_000_000).decode('utf-8'); return RouteResult(spec.route_id,200<=response.status<300,body,None,response.status)
+-        except Exception as exc: return RouteResult(spec.route_id,False,error=f'HTTP_ROUTE_ERROR:{type(exc).__name__}:{exc}')
++            req=urllib.request.Request(url,data=json.dumps(payload).encode(),headers={'Content-Type':'application/json'},method='POST')
++            timeout=min(int(spec.config.get('timeout_seconds',15)),60)
++        except (TypeError,ValueError,OverflowError) as exc:
++            raise RoutePreparationError(f'HTTP_ROUTE_PREPARATION:{type(exc).__name__}') from exc
++        status=None
++        try:
++            with urllib.request.urlopen(req,timeout=timeout) as response:
++                status=response.status
++                raw=response.read(1_000_000)
++                body=raw.decode('utf-8')
++                ok=200<=status<300
++                observation=("HTTP_ACCEPTED_RESPONSE" if status==202 else "HTTP_SUCCESS_RESPONSE") if ok else "HTTP_ERROR_RESPONSE_EFFECT_UNKNOWN"
++                capture="AT_CAPTURE_LIMIT" if len(raw)==1_000_000 else "RETURNED_BYTES"
++                return RouteResult(spec.route_id,ok,body,None,status,effect_observation=observation,response_capture=capture)
++        except Exception as exc:
++            # Once a success-class status was observed, a read or decoding error is
++            # not evidence of a failed operation. Do not submit that same work again.
++            if type(status) is int and 200<=status<300:
++                observation="HTTP_ACKNOWLEDGED_OUTPUT_UNAVAILABLE"
++            elif isinstance(exc,urllib.error.HTTPError):
++                status=exc.code
++                observation="HTTP_ERROR_RESPONSE_EFFECT_UNKNOWN"
++            else:
++                observation="HTTP_OUTCOME_UNKNOWN"
++            return RouteResult(spec.route_id,False,error=f'HTTP_ROUTE_ERROR:{type(exc).__name__}:{exc}',
++                               returncode=status,effect_observation=observation,response_capture="UNAVAILABLE")
+ 
+ class PythonCallableRouteRunner(RouteRunner):
+     """Invokes an installed module:function entry point from explicit configuration."""
+     def run(self,spec,payload,workspace):
+         target=spec.config.get('callable','')
+-        if not isinstance(target,str) or ':' not in target: raise RuntimeGuardError('PYTHON_ROUTE_CALLABLE_REQUIRED')
++        if not isinstance(target,str) or ':' not in target:
++            raise RoutePreparationError('PYTHON_ROUTE_CALLABLE_REQUIRED')
+         module_name,function_name=target.split(':',1)
+-        if not module_name.isidentifier() or not function_name.isidentifier(): raise RuntimeGuardError('PYTHON_ROUTE_CALLABLE_INVALID')
+-        function: Callable= getattr(importlib.import_module(module_name),function_name)
+-        result=function(payload,workspace)
+-        return RouteResult(spec.route_id,True,result)
++        if not module_name.isidentifier() or not function_name.isidentifier():
++            raise RoutePreparationError('PYTHON_ROUTE_CALLABLE_INVALID')
++        # Imports themselves may have effects: only configuration syntax above was
++        # known pre-invocation. Never label an import or callable error "no effect".
++        try:
++            function: Callable= getattr(importlib.import_module(module_name),function_name)
++            result=function(payload,workspace)
++            return RouteResult(spec.route_id,True,result,effect_observation="CALLABLE_RETURNED")
++        except Exception as exc:
++            return RouteResult(spec.route_id,False,error=f'ROUTE_EXCEPTION:{type(exc).__name__}:{exc}',
++                               effect_observation="CALLABLE_OUTCOME_UNKNOWN")
+ 
+ RUNNERS: dict[str,RouteRunner]={'command':CommandRouteRunner(),'http_json':HttpJsonRouteRunner(),'python_callable':PythonCallableRouteRunner()}
+--- a/iris_core_runtime/security.py
++++ b/iris_core_runtime/security.py
+@@ -1,8 +1,8 @@
+ from __future__ import annotations
+-import fcntl, os
++import fcntl, os, tempfile
+ from contextlib import contextmanager
+ from pathlib import Path
+-from .errors import PathJailViolation
++from .errors import PathJailViolation, RuntimeGuardError
+ 
+ def jailed_path(root: Path, target: str | Path) -> Path:
+     base=root.resolve(); raw=Path(target)
+@@ -23,3 +23,31 @@
+     target=jailed_path(root,relative); target.parent.mkdir(parents=True,exist_ok=True)
+     temp=jailed_path(root,relative+'.tmp'); temp.write_text(content,encoding='utf-8'); os.replace(temp,target)
+     return target
++
++
++def retain_exact_file(root: Path, target: Path, content: bytes) -> None:
++    """Create private exact bytes in the existing workspace without overwrite."""
++    target = jailed_path(root, target)
++    target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
++    def fsync_dir(path):
++        fd = os.open(path, os.O_DIRECTORY)
++        try:
++            os.fsync(fd)
++        finally:
++            os.close(fd)
++    fsync_dir(target.parent.parent)
++    fd, temp_name = tempfile.mkstemp(prefix=".result-", dir=target.parent)
++    temp = Path(temp_name)
++    try:
++        with os.fdopen(fd, "wb") as stream:
++            stream.write(content)
++            stream.flush()
++            os.fsync(stream.fileno())
++        try:
++            os.link(temp, target)
++        except FileExistsError:
++            if target.read_bytes() != content:
++                raise RuntimeGuardError("LOCAL_RESULT_ID_CONFLICT")
++        fsync_dir(target.parent)
++    finally:
++        temp.unlink(missing_ok=True)
+--- a/iris_core_runtime/supabase_http.py
++++ b/iris_core_runtime/supabase_http.py
+@@ -66,6 +66,53 @@
+             raise DuplicateEvidenceError("DUPLICATE_EVIDENCE_ID:" + str(result.get("evidence_id")))
+         return result
+ 
++    def read_exact_by_id(self, evidence_id: str) -> dict[str, Any]:
++        """Read a historical record from the scope-bound Actions projection."""
++        if (self.scope_id != "github-actions-runtime"
++                or not getattr(self.client, "actions_oidc", None)
++                or getattr(self.client, "token", None)):
++            raise RuntimeGuardError("EXACT_LOOKUP_SCOPE_IDENTITY_REQUIRED")
++        if not isinstance(evidence_id, str) or not evidence_id or len(evidence_id) > 160:
++            raise RuntimeGuardError("EVIDENCE_ID_REQUIRED")
++        result = self.client.request("GET", self.path + "?" + urlencode({"evidence_id": evidence_id}))
++        if not isinstance(result, dict):
++            raise RuntimeGuardError("EXACT_PROJECTION_BINDING_MISMATCH")
++        verification, lookup = result.get("verification"), result.get("lookup")
++        if (result.get("scope_id") != self.scope_id or result.get("complete_snapshot") is not True
++                or not isinstance(verification, dict) or verification.get("valid") is not True
++                or type(verification.get("entries")) is not int or verification["entries"] < 0
++                or not re.fullmatch(r"[0-9a-f]{64}", str(verification.get("head")))
++                or not isinstance(lookup, dict) or lookup.get("evidence_id") != evidence_id
++                or "derived_delivery" not in lookup or lookup["derived_delivery"] is not None):
++            raise RuntimeGuardError("EXACT_PROJECTION_BINDING_MISMATCH")
++        row = lookup.get("entry")
++        if lookup.get("status") == "NOT_FOUND_IN_VERIFIED_SNAPSHOT" and row is None:
++            return {"status": lookup["status"], "verification": verification, "entry": None}
++        if (lookup.get("status") != "FOUND_IN_VERIFIED_SCOPE" or not isinstance(row, dict)
++                or verification["entries"] < 1 or row.get("scope_id") != self.scope_id
++                or not isinstance(row.get("payload"), dict)
++                or row["payload"].get("evidence_id") != evidence_id
++                or not isinstance(row.get("event_type"), str)
++                or not re.fullmatch(r"[0-9a-f]{64}", str(row.get("entry_hash")))):
++            raise RuntimeGuardError("EXACT_PROJECTION_ROW_MISMATCH")
++        return {"status": lookup["status"], "verification": verification, "entry": row}
++
++    def reconcile_existing(self, event_type: str, payload: dict[str, Any]) -> dict[str, Any]:
++        """A read-only caller after a duplicate/unknown outcome; never calls append."""
++        if not isinstance(event_type, str) or not event_type or not isinstance(payload, dict):
++            raise RuntimeGuardError("INVALID_EVIDENCE_INPUT")
++        result = self.read_exact_by_id(payload.get("evidence_id"))
++        row = result["entry"]
++        if row is None:
++            return {"status": "DUPLICATE_UNRESOLVED", "effect_authorized": False}
++        # Strict, conservative equality for the JSON representation in this client.
++        # Do not treat numerical encodings or JSONB canonicalization as interchangeable.
++        canon = lambda value: json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
++        if row["event_type"] != event_type or canon(row["payload"]) != canon(payload):
++            return {"status": "EVIDENCE_ID_CONFLICT", "effect_authorized": False}
++        return {"status": "EXISTING_ENTRY_RETURNED", "entry": row,
++                "verification": result["verification"], "effect_authorized": False}
++
+     def read_snapshot(self, limit: int = 20) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+         capped = max(1, min(int(limit), 100))
+         result = self.client.request("GET", self.path + "?" + urlencode({"limit": capped}))
+--- a/supabase/functions/iris-runtime-gateway/index.ts
++++ b/supabase/functions/iris-runtime-gateway/index.ts
+@@ -168,6 +168,26 @@
+     }
+ 
+     if (resource === "ledger" && req.method === "GET") {
++      // Exact historical projection uses the already scope-bound Actions identity.
++      // Legacy window behavior and all existing POST routes remain unchanged.
++      const exactIds = url.searchParams.getAll("evidence_id");
++      if (exactIds.length) {
++        if (!actionsIdentity) return json({ error: "exact_lookup_requires_scope_bound_identity" }, 403);
++        if (exactIds.length !== 1 || !exactIds[0] || exactIds[0].length > 160) {
++          return json({ error: "invalid_evidence_id" }, 400);
++        }
++        const evidenceId = exactIds[0];
++        const verification = await verifyLedger(scope);
++        const matches = verification.rows.filter((row) => row.payload?.evidence_id === evidenceId);
++        if (matches.length > 1) throw new Error("LEDGER_DUPLICATE_EVIDENCE_ID");
++        return json({
++          scope_id: scope,
++          verification: { valid: true, entries: verification.entries, head: verification.head },
++          lookup: { status: matches.length ? "FOUND_IN_VERIFIED_SCOPE" : "NOT_FOUND_IN_VERIFIED_SNAPSHOT",
++                    evidence_id: evidenceId, entry: matches[0] ?? null, derived_delivery: null },
++          complete_snapshot: true,
++        });
++      }
+       const verification = await verifyLedger(scope);
+       const limit = Math.max(1, Math.min(Number(url.searchParams.get("limit") ?? 20) || 20, 100));
+       return json({
+--- a/web/index.html
++++ b/web/index.html
+@@ -23,6 +23,7 @@
+       <a class="nav-item" href="#mcp"><span class="nav-icon">⌁</span> MCP endpoint</a>
+       <a class="nav-item" href="#connection"><span class="nav-icon">⌁</span> API connection</a>
+       <a class="nav-item" href="guide.html"><span class="nav-icon">≡</span> Guide</a>
++      <a class="nav-item" href="./lab/continuation-r36.html"><span class="nav-icon">↗</span> Continuation file (Lab)</a>
+       <a class="nav-item" href="#dispatch"><span class="nav-icon">↗</span> Dispatch</a>
+       <a class="nav-item" href="#response"><span class="nav-icon">≡</span> Response</a>
+       <div class="sidebar-bottom">
+--- /dev/null
++++ b/web/lab/continuation-r36.html
+@@ -0,0 +1,53 @@
++<!doctype html>
++<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
++<title>IRIS continuation file</title><style>
++body{font:16px system-ui;max-width:480px;margin:32px auto;padding:0 16px;color:#101c30}input,button{box-sizing:border-box;width:100%;margin:8px 0 18px;padding:12px;font:inherit}label{font-weight:600}button{background:#174568;color:#fff;border:0;border-radius:8px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eef2f6;padding:14px;border-radius:8px}</style>
++</head><body><h1>IRIS — ส่งต่อข้อมูลที่บันทึกแล้ว</h1><p>อ่านและสร้างไฟล์บนอุปกรณ์เท่านั้น ไม่เรียก AI ไม่เชื่อมเครือข่าย และไม่ออก owner receipt</p>
++<label for="file">ไฟล์ผล R33</label><input id="file" type="file" accept=".json,application/json">
++<label for="digest">SHA-256 ของไฟล์ต้นทาง (จาก GitBook หรือ handoff ที่เชื่อถือได้)</label><input id="digest" placeholder="64 ตัวอักษร" autocomplete="off">
++<button id="run">สร้าง continuation file</button><pre id="status" role="status">ยังไม่เลือกไฟล์</pre>
++<button id="save" disabled>บันทึกไฟล์</button>
++<script type="module">
++// Deterministic offline client capability, not an IRIS owner or authorization gate.
++async function prepareContinuation(bytes, expectedDigest) {
++  if (!(bytes instanceof Uint8Array) || !/^[0-9a-f]{64}$/i.test(expectedDigest)) throw Error("INPUT_DIGEST_REQUIRED");
++  const hex = b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2,"0")).join("");
++  const rawHash = hex(await crypto.subtle.digest("SHA-256",bytes));
++  if (rawHash !== expectedDigest.toLowerCase()) throw Error("INPUT_DIGEST_MISMATCH");
++  const x=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
++  if (x.classification!=="PUBLIC_LAB_ONLY" || x.production_dispatch!==false ||
++      x.next_client_candidate?.operation!=="prepare_continuation_file") throw Error("NOT_R33_LAB_HANDOFF");
++  const rec=x.new_receipt, prior=x.prior_receipt, ref=x.bounded_read_owner;
++  if (!rec || !prior || !ref || rec.sequence!==prior.sequence+1 ||
++      JSON.stringify(rec)!==JSON.stringify(ref.receipt) || ref.action_status!=="SUCCESS" ||
++      x.handoff_status!=="OWNER_RECORD_MATCHED" || !/^[0-9a-f]{64}$/.test(ref.action_sha256))
++    throw Error("HANDOFF_REFERENCE_MISMATCH");
++  // Reference only; an actual service must independently resolve the receipt.
++  const continuation={schema:"iris-derived-client-continuation-r33",classification:"PUBLIC_LAB_ONLY",
++    input_sha256:rawHash,receipt_reference:rec,prior_receipt_reference:prior,
++    recorded_action_sha256:ref.action_sha256,recorded_workflow_status:x.workflow_status,
++    independent_verifier:x.independent_verifier,selected_source:{path:x.retrieved_source.path,blob_sha:x.retrieved_source.blob_sha,sha256:x.retrieved_source.sha256},
++    authority:null,operation_executed:false,network_invoked:false,model_invoked:false,
++    next_recipient:"existing-owner-backed-runtime",next_action:"resolve_receipt_and_authorized_route"};
++  const text=JSON.stringify(continuation,null,2)+"\n";
++  const outHash=hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text)));
++  return {bytes:new TextEncoder().encode(text),sha256:outHash,reference:continuation};
++}
++
++const MAX_FILE_BYTES=2*1024*1024;
++let output=null,runGen=0;const $=id=>document.getElementById(id);
++function invalidate(){runGen++;output=null;$("save").disabled=true;$("status").textContent="ข้อมูลเปลี่ยนแล้ว กรุณากดสร้างไฟล์ใหม่";}
++$("file").onchange=invalidate;
++$("digest").oninput=invalidate;
++$("run").onclick=async()=>{const myGen=++runGen;output=null;$("save").disabled=true;try {
++ const f=$("file").files[0];if(!f)throw Error("เลือกไฟล์ก่อน");
++ if(f.size>MAX_FILE_BYTES)throw Error("FILE_TOO_LARGE");
++ const expectedDigest=$("digest").value.trim();
++ const buf=await f.arrayBuffer();if(myGen!==runGen)return;
++ const res=await prepareContinuation(new Uint8Array(buf),expectedDigest);if(myGen!==runGen)return;
++ output=res;
++ $("status").textContent="สร้างไฟล์สำเร็จ\nSHA-256: "+output.sha256+"\nอ้างอิง sequence "+output.reference.receipt_reference.sequence+"; ยังไม่ได้เรียก owner";
++ $("save").disabled=false;
++ }catch(e){if(myGen!==runGen)return;$("status").textContent=e.message;}};
++$("save").onclick=()=>{if(!output)return;const url=URL.createObjectURL(new Blob([output.bytes],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="iris-derived-continuation-r33.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
++</script></body></html>
