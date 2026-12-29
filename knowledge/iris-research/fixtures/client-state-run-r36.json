@@ -1,0 +1,45 @@
+{
+  "classification": "PUBLIC_LAB_ONLY",
+  "execution": "Node VM actual embedded HTML script; DOM/File/URL stubs, actual WebCrypto and Blob",
+  "html_sha256": "5a4e49a4da795d9249d40d6c8e695d89df3aee47148e637ab180eebfb9e723e4",
+  "input_sha256": "a61a63bcd5f7402cf90a75ea924a26be43e5d55fcc4d2ec79788925c4ae882f2",
+  "expected_output_sha256": "64c5910e8bf257cc81572fc1a3886fd0cb27611a322e2699cc8c7fb61a7625f8",
+  "output_bytes": 1271,
+  "actual_browser_tested": false,
+  "results": [
+    {
+      "name": "unchanged transform and exact saved bytes",
+      "pass": true
+    },
+    {
+      "name": "digest change clears stale save",
+      "pass": true
+    },
+    {
+      "name": "file change clears stale save",
+      "pass": true
+    },
+    {
+      "name": "wrong digest never exports",
+      "pass": true
+    },
+    {
+      "name": "stale file read cannot revive output",
+      "pass": true
+    },
+    {
+      "name": "stale transform cannot overwrite new input",
+      "pass": true
+    },
+    {
+      "name": "newer run wins against delayed error",
+      "pass": true
+    },
+    {
+      "name": "oversize rejected before read",
+      "pass": true
+    }
+  ],
+  "pass": 8,
+  "total": 8
+}
