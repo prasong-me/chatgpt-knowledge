@@ -1,0 +1,56 @@
+--- a/iris_core_runtime/supabase_http.py
++++ b/iris_core_runtime/supabase_http.py
+@@ -66,6 +66,53 @@
+             raise DuplicateEvidenceError("DUPLICATE_EVIDENCE_ID:" + str(result.get("evidence_id")))
+         return result
+ 
++    def read_exact_by_id(self, evidence_id: str) -> dict[str, Any]:
++        """Read a historical record from the scope-bound Actions projection."""
++        if (self.scope_id != "github-actions-runtime"
++                or not getattr(self.client, "actions_oidc", None)
++                or getattr(self.client, "token", None)):
++            raise RuntimeGuardError("EXACT_LOOKUP_SCOPE_IDENTITY_REQUIRED")
++        if not isinstance(evidence_id, str) or not evidence_id or len(evidence_id) > 160:
++            raise RuntimeGuardError("EVIDENCE_ID_REQUIRED")
++        result = self.client.request("GET", self.path + "?" + urlencode({"evidence_id": evidence_id}))
++        if not isinstance(result, dict):
++            raise RuntimeGuardError("EXACT_PROJECTION_BINDING_MISMATCH")
++        verification, lookup = result.get("verification"), result.get("lookup")
++        if (result.get("scope_id") != self.scope_id or result.get("complete_snapshot") is not True
++                or not isinstance(verification, dict) or verification.get("valid") is not True
++                or type(verification.get("entries")) is not int or verification["entries"] < 0
++                or not re.fullmatch(r"[0-9a-f]{64}", str(verification.get("head")))
++                or not isinstance(lookup, dict) or lookup.get("evidence_id") != evidence_id
++                or "derived_delivery" not in lookup or lookup["derived_delivery"] is not None):
++            raise RuntimeGuardError("EXACT_PROJECTION_BINDING_MISMATCH")
++        row = lookup.get("entry")
++        if lookup.get("status") == "NOT_FOUND_IN_VERIFIED_SNAPSHOT" and row is None:
++            return {"status": lookup["status"], "verification": verification, "entry": None}
++        if (lookup.get("status") != "FOUND_IN_VERIFIED_SCOPE" or not isinstance(row, dict)
++                or verification["entries"] < 1 or row.get("scope_id") != self.scope_id
++                or not isinstance(row.get("payload"), dict)
++                or row["payload"].get("evidence_id") != evidence_id
++                or not isinstance(row.get("event_type"), str)
++                or not re.fullmatch(r"[0-9a-f]{64}", str(row.get("entry_hash")))):
++            raise RuntimeGuardError("EXACT_PROJECTION_ROW_MISMATCH")
++        return {"status": lookup["status"], "verification": verification, "entry": row}
++
++    def reconcile_existing(self, event_type: str, payload: dict[str, Any]) -> dict[str, Any]:
++        """A read-only caller after a duplicate/unknown outcome; never calls append."""
++        if not isinstance(event_type, str) or not event_type or not isinstance(payload, dict):
++            raise RuntimeGuardError("INVALID_EVIDENCE_INPUT")
++        result = self.read_exact_by_id(payload.get("evidence_id"))
++        row = result["entry"]
++        if row is None:
++            return {"status": "DUPLICATE_UNRESOLVED", "effect_authorized": False}
++        # Strict, conservative equality for the JSON representation in this client.
++        # Do not treat numerical encodings or JSONB canonicalization as interchangeable.
++        canon = lambda value: json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
++        if row["event_type"] != event_type or canon(row["payload"]) != canon(payload):
++            return {"status": "EVIDENCE_ID_CONFLICT", "effect_authorized": False}
++        return {"status": "EXISTING_ENTRY_RETURNED", "entry": row,
++                "verification": result["verification"], "effect_authorized": False}
++
+     def read_snapshot(self, limit: int = 20) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+         capped = max(1, min(int(limit), 100))
+         result = self.client.request("GET", self.path + "?" + urlencode({"limit": capped}))
