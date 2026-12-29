@@ -1,0 +1,47 @@
+{
+  "actual_received_bytes": 2356,
+  "actual_received_sha256": "9f0708c484497b73aa559a712260c2d1fe72a5551c3d188dfe6288147f23338a",
+  "actual_recipient_receipt_sha256": "83f63ccfaf5240055c8198ae9aa3d864974a1d8d0618425fba5c7303d60f2dd9",
+  "classification": "PUBLIC_LAB_ONLY",
+  "delivery_id": "r40:d452db4fa49eff8d8c7401bfddff010da3a71e4d65dae9e33a77ae4bcc6c41b0",
+  "local_resend_required": false,
+  "local_transport": "EXACT_RECEIPT_AND_STORED_BYTES_MATCH",
+  "owner_invoked": false,
+  "promoted_to_completed_verified": false,
+  "remote_delivery_proven": false,
+  "retry_reference": {
+    "expected_action_sha256": "1f2f6b63e3853b278158a0823ff58fa5fb498d2a530b06a4ccf68231152b2d39",
+    "receipt": {
+      "entry_hash": "d40876aec8bef3b9b9877d38366fcf3036584d76240d7ae1e1681804786c0f32",
+      "scope_id": "lab-r31-ck-continuation",
+      "sequence": 3,
+      "work_id": "lab-r33-c4e120a32d4cad63"
+    },
+    "request_sha256": "157d5d80721f0e610a2a65dd1d35521fdb7743675b950683c699f25b65c384d8"
+  },
+  "routing": {
+    "authority": null,
+    "dispatch_input": null,
+    "dispatch_performed": false,
+    "owner_scope": "github-actions-runtime",
+    "pathway": "continuity_kernel/runtime/actions_adapter.py::read_owner",
+    "received_scope": "lab-r31-ck-continuation",
+    "scope_matches": false,
+    "source_sha256": "dfa091483388e5e0793c81863f538e3d14a783eb2d4e46dbb75a9a3b91f8b320",
+    "status": "UNBOUND_SCOPE_MISMATCH"
+  },
+  "schema": "iris-research-received-routing-r41",
+  "source_artifact_sha256": "6e8363660c0e7055aa869690c36c2d07c7724db292b1e45c311afd6ff0729ace",
+  "verification_result": {
+    "checks": [],
+    "independent": false,
+    "limitations": [
+      "No separate independent verification service is connected; execution is not marked verified."
+    ],
+    "readback": null,
+    "status": "NOT_CONFIGURED",
+    "verified": false
+  },
+  "vsa_input_sha256": "1033aea82bac0680f29cd22777b4784d238af8e7c653740fe5b6061cbad78c3e",
+  "workflow_status": "EXECUTED_UNVERIFIED"
+}
