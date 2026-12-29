@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="th">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IRIS Lab Offline (opt-in)</title></head>
+<body>
+<h1>เปิดใช้งานสำเนาออฟไลน์ของ IRIS Lab</h1>
+<p>เป็นทางเลือกเฉพาะหน้า Lab ไม่เปลี่ยนหน้า Console หรือไฟล์ Continuation เดิม ต้องเชื่อมต่อ HTTPS เพื่อเตรียมสำเนาครั้งแรก ไม่รับประกันว่าจะคงอยู่หากเบราว์เซอร์ล้างข้อมูล</p>
+<button id="enable" type="button">เตรียมสำเนาออฟไลน์</button>
+<p id="state" role="status">ยังไม่ได้เปิดใช้</p>
+<a id="open" href="./continuation-r36.html" hidden>เปิดหน้า Continuation</a>
+<script type="module">
+const button=document.querySelector("#enable"), state=document.querySelector("#state"), link=document.querySelector("#open");
+const scope=new URL("./",location.href).href;
+const expected=new URL("./sw-r40.js",location.href).href;
+function usable(reg) {
+  return reg.scope===scope && reg.active?.state==="activated" && reg.active.scriptURL===expected;
+}
+button.onclick=async()=>{
+  button.disabled=true; link.hidden=true;
+  try {
+    if (!isSecureContext || !("serviceWorker" in navigator)) throw Error("เบราว์เซอร์ไม่รองรับในบริบทนี้");
+    state.textContent="กำลังเตรียมสำเนาที่ตรง SHA-256…";
+    const reg=await navigator.serviceWorker.register("./sw-r40.js",{scope:"./",updateViaCache:"none"});
+    if (!usable(reg)) {
+      const worker=reg.installing||reg.waiting;
+      if (worker) await new Promise((resolve,reject)=>{
+        const timer=setTimeout(()=>{worker.removeEventListener("statechange",check);reject(Error("ยังรอการเปิดใช้ ลองกลับมาตรวจใหม่"));},15000);
+        function check(){
+          if(usable(reg)||worker.state==="activated"){clearTimeout(timer);worker.removeEventListener("statechange",check);resolve();}
+          else if(worker.state==="redundant"){clearTimeout(timer);worker.removeEventListener("statechange",check);reject(Error("สำเนาไม่พร้อมใช้งาน"));}
+        }
+        worker.addEventListener("statechange",check);check();
+      });
+    }
+    if (!usable(reg)) throw Error("ยังไม่เปิดใช้ worker ของ Lab");
+    state.textContent="Lab worker เปิดใช้แล้ว ลองเปิดหน้า Continuation จากลิงก์นี้ (ยังต้องยืนยันการเปิดจริง)";
+    link.hidden=false;
+  }catch(e){state.textContent=e.message;}
+  finally{button.disabled=false;}
+};
+</script>
+</body></html>
