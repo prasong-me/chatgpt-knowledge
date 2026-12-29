@@ -1,0 +1,30 @@
+{
+  "classification": "ACTUAL_PYTHON_WORKER_LOCAL_LEDGER_SYNTHETIC_TRANSPORT_AND_CLAIMS",
+  "request_counts": [
+    5,
+    2,
+    1
+  ],
+  "cumulative_items": [
+    3,
+    4,
+    5
+  ],
+  "new_items_by_attempt": [
+    3,
+    1,
+    1
+  ],
+  "job_statuses": [
+    "recovery_pending",
+    "recovery_pending",
+    "collected"
+  ],
+  "ledger_events": 5,
+  "independent_next_cycle_requests": 5,
+  "unassociated_fallback_requests": 5,
+  "bad_associations_rejected": 5,
+  "remote_db": false,
+  "external_feed_requests": false,
+  "production": false
+}
