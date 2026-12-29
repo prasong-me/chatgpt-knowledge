@@ -1,0 +1,14 @@
+{
+  "status": "PASS",
+  "count": 7,
+  "cases": [
+    "desktop unknown response triggers one existing GET and exact owner receipt, not another POST",
+    "desktop duplicate response resolved with correlated prior-effect warning",
+    "desktop existing state action identifies incomplete snapshot and unfinished work",
+    "mobile one readback after duplicate and explicit evidence action targets last actual work",
+    "readback offline preserves original unknown; no retry loop or resubmission",
+    "correct scope, correlation, verified-owner flag and partial-window semantics",
+    "service worker caches only static shell, bypasses all state/MCP/auth requests and preserves unrelated caches"
+  ],
+  "scope": "actual R60 client scripts in local Node VM, synthetic snapshot/transport/service-worker only, no production or network"
+}
