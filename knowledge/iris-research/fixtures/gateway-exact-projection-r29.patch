@@ -1,0 +1,29 @@
+--- a/supabase/functions/iris-runtime-gateway/index.ts
++++ b/supabase/functions/iris-runtime-gateway/index.ts
+@@ -168,6 +168,26 @@
+     }
+ 
+     if (resource === "ledger" && req.method === "GET") {
++      // Exact historical projection uses the already scope-bound Actions identity.
++      // Legacy window behavior and all existing POST routes remain unchanged.
++      const exactIds = url.searchParams.getAll("evidence_id");
++      if (exactIds.length) {
++        if (!actionsIdentity) return json({ error: "exact_lookup_requires_scope_bound_identity" }, 403);
++        if (exactIds.length !== 1 || !exactIds[0] || exactIds[0].length > 160) {
++          return json({ error: "invalid_evidence_id" }, 400);
++        }
++        const evidenceId = exactIds[0];
++        const verification = await verifyLedger(scope);
++        const matches = verification.rows.filter((row) => row.payload?.evidence_id === evidenceId);
++        if (matches.length > 1) throw new Error("LEDGER_DUPLICATE_EVIDENCE_ID");
++        return json({
++          scope_id: scope,
++          verification: { valid: true, entries: verification.entries, head: verification.head },
++          lookup: { status: matches.length ? "FOUND_IN_VERIFIED_SCOPE" : "NOT_FOUND_IN_VERIFIED_SNAPSHOT",
++                    evidence_id: evidenceId, entry: matches[0] ?? null, derived_delivery: null },
++          complete_snapshot: true,
++        });
++      }
+       const verification = await verifyLedger(scope);
+       const limit = Math.max(1, Math.min(Number(url.searchParams.get("limit") ?? 20) || 20, 100));
+       return json({
