@@ -1,0 +1,77 @@
+--- a/continuity_kernel/runtime/actions_adapter.py
++++ b/continuity_kernel/runtime/actions_adapter.py
+@@ -158,6 +158,26 @@
+     return {**observed, "execution": "EXECUTED_AND_OWNER_RECORDED"}
+ 
+ 
++def write_owner_outputs(output: str, result: dict) -> None:
++    """Transport only bounded read_owner metadata, never authority or source data."""
++    fields = {
++        "receipt": canonical_json(result["receipt"]),
++        "action_sha256": result["action_sha256"],
++        "workflow_status": result["workflow_status"],
++        "independent_verifier": result["independent_verifier"],
++        "tool": result.get("tool") or "",
++        "owner_count": str(result["count"]),
++        "owner_head": result["head"],
++    }
++    # GitHub's name=value file format cannot carry unescaped newlines.
++    # Validate all fields before opening the output file, avoiding partial output.
++    if any(not isinstance(value, str) or "\r" in value or "\n" in value
++           for value in fields.values()):
++        raise RuntimeGuardError("ACTIONS_OWNER_OUTPUT_INVALID")
++    with open(output, "a", encoding="utf-8") as out:
++        out.write("".join(key + "=" + value + "\n" for key, value in fields.items()))
++
++
+ def main() -> int:
+     parser = argparse.ArgumentParser()
+     parser.add_argument("operation", choices=(*ROUTES, "resume"))
+@@ -188,9 +208,7 @@
+             with open(summary, "a", encoding="utf-8") as out:
+                 out.write("## Storage owner read-back\n\n```json\n" + text + "\n```\n")
+         if output := os.environ.get("GITHUB_OUTPUT"):
+-            with open(output, "a", encoding="utf-8") as out:
+-                out.write("receipt=" + canonical_json(result["receipt"]) + "\n")
+-                out.write("action_sha256=" + result["action_sha256"] + "\n")
++            write_owner_outputs(output, result)
+         return 0
+     except (RuntimeGuardError, ValueError) as exc:
+         # Only report bounded error class/code, never credentials, request or record content.
+--- a/.github/workflows/autonomous-worker.yml
++++ b/.github/workflows/autonomous-worker.yml
+@@ -66,6 +66,11 @@
+     outputs:
+       receipt: ${{ steps.operation.outputs.receipt }}
+       action_sha256: ${{ steps.operation.outputs.action_sha256 }}
++      workflow_status: ${{ steps.operation.outputs.workflow_status }}
++      independent_verifier: ${{ steps.operation.outputs.independent_verifier }}
++      tool: ${{ steps.operation.outputs.tool }}
++      owner_count: ${{ steps.operation.outputs.owner_count }}
++      owner_head: ${{ steps.operation.outputs.owner_head }}
+     steps:
+       - uses: actions/checkout@v4
+         with:
+@@ -85,6 +90,14 @@
+ 
+   owner-readback:
+     needs: run-operation
++    outputs:
++      receipt: ${{ steps.owner.outputs.receipt }}
++      action_sha256: ${{ steps.owner.outputs.action_sha256 }}
++      workflow_status: ${{ steps.owner.outputs.workflow_status }}
++      independent_verifier: ${{ steps.owner.outputs.independent_verifier }}
++      tool: ${{ steps.owner.outputs.tool }}
++      owner_count: ${{ steps.owner.outputs.owner_count }}
++      owner_head: ${{ steps.owner.outputs.owner_head }}
+     permissions:
+       contents: read
+       id-token: write
+@@ -100,6 +113,7 @@
+       - name: Install existing runtime dependencies
+         run: pip install -r requirements.txt
+       - name: Resolve exact prior owner receipt on fresh hosted runner
++        id: owner
+         env:
+           IRIS_RECEIPT: ${{ needs.run-operation.outputs.receipt }}
+           IRIS_EXPECTED_ACTION_SHA: ${{ needs.run-operation.outputs.action_sha256 }}
