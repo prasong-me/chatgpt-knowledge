@@ -1,0 +1,53 @@
+{
+  "classification": "PUBLIC_LAB_ONLY",
+  "delivery_id": "r40:d452db4fa49eff8d8c7401bfddff010da3a71e4d65dae9e33a77ae4bcc6c41b0",
+  "independent_verifier_called": false,
+  "input_sha256": "9f0708c484497b73aa559a712260c2d1fe72a5551c3d188dfe6288147f23338a",
+  "owner_authority": null,
+  "owner_invoked": false,
+  "owner_receipt_reference": {
+    "entry_hash": "d40876aec8bef3b9b9877d38366fcf3036584d76240d7ae1e1681804786c0f32",
+    "scope_id": "lab-r31-ck-continuation",
+    "sequence": 3,
+    "work_id": "lab-r33-c4e120a32d4cad63"
+  },
+  "production_delivery": false,
+  "received_bytes": 2356,
+  "received_sha256": "9f0708c484497b73aa559a712260c2d1fe72a5551c3d188dfe6288147f23338a",
+  "recipient_process_exit": 0,
+  "request_sha256": "157d5d80721f0e610a2a65dd1d35521fdb7743675b950683c699f25b65c384d8",
+  "sender_observation": {
+    "byte_count": 2356,
+    "classification": "PUBLIC_LAB_ONLY",
+    "delivery_id": "r40:d452db4fa49eff8d8c7401bfddff010da3a71e4d65dae9e33a77ae4bcc6c41b0",
+    "input_downstream_sha256": "9f0708c484497b73aa559a712260c2d1fe72a5551c3d188dfe6288147f23338a",
+    "owner_authority": null,
+    "recipient": "isolated-file-recipient",
+    "recipient_receipt_sha256": "83f63ccfaf5240055c8198ae9aa3d864974a1d8d0618425fba5c7303d60f2dd9",
+    "schema": "iris.research.delivery-observation/v1",
+    "snapshot_task_key": null,
+    "state": "LOCAL_DELIVERY_CONFIRMED_BY_BOUND_READBACK"
+  },
+  "transport_entry_point": "R27 accept and observe; separate local subprocess",
+  "transport_receipt": {
+    "byte_count": 2356,
+    "classification": "PUBLIC_LAB_ONLY",
+    "delivery_id": "r40:d452db4fa49eff8d8c7401bfddff010da3a71e4d65dae9e33a77ae4bcc6c41b0",
+    "input_downstream_sha256": "9f0708c484497b73aa559a712260c2d1fe72a5551c3d188dfe6288147f23338a",
+    "owner_authority": null,
+    "recipient": "isolated-file-recipient",
+    "schema": "iris.research.recipient-receipt/v1",
+    "status": "RECEIVED_EXACT_BYTES_LOCAL"
+  },
+  "transport_receipt_sha256": "83f63ccfaf5240055c8198ae9aa3d864974a1d8d0618425fba5c7303d60f2dd9",
+  "verifier_result": {
+    "checks": [],
+    "independent": false,
+    "limitations": [
+      "No separate independent verification service is connected; execution is not marked verified."
+    ],
+    "readback": null,
+    "status": "NOT_CONFIGURED",
+    "verified": false
+  }
+}
