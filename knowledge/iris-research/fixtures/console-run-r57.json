@@ -1,0 +1,14 @@
+{
+  "status": "PASS",
+  "cases": [
+    "desktop exact contract and retained ID after lost response",
+    "desktop distinct acknowledged/prior effect/legacy/retention statuses",
+    "desktop new explicit identity and invalid caller routes rejected locally",
+    "mobile script parses, correct PKCE base64url; read evidence then original identity reused",
+    "mobile explicit new work and status distinctions",
+    "OAuth refresh keeps exact original command identity/body",
+    "non-JSON received response does not claim BLOCKED or create another identity"
+  ],
+  "count": 7,
+  "scope": "Actual console scripts in local Node VM synthetic DOM, HTTP and OAuth, no network/provider"
+}
