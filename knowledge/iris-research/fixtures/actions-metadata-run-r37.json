@@ -1,0 +1,28 @@
+{
+  "classification": "PUBLIC_LAB_ONLY",
+  "source_packet_sha256": "d1793eaae51d157a97eb317f92d84797c5916ee78f418b6b99975b2832f5944c",
+  "actual_owner_reference_sha256": "602219d091045bc008cf5016f67445fff542631a3c890ea029066b8b20b70a3f",
+  "execution": "original patched main with actual stored owner metadata and local env file; auth/execution stubbed; no Actions/OIDC/production",
+  "output_bytes": 442,
+  "output_sha256": "be4067b37f70bd42c62a236cf5eeadb1cb061e65a69d46f40b4fcf8a0dedf53d",
+  "output_fields": {
+    "receipt": "{\"entry_hash\":\"d40876aec8bef3b9b9877d38366fcf3036584d76240d7ae1e1681804786c0f32\",\"scope_id\":\"lab-r31-ck-continuation\",\"sequence\":3,\"work_id\":\"lab-r33-c4e120a32d4cad63\"}",
+    "action_sha256": "1f2f6b63e3853b278158a0823ff58fa5fb498d2a530b06a4ccf68231152b2d39",
+    "workflow_status": "EXECUTED_UNVERIFIED",
+    "independent_verifier": "NOT_CONFIGURED",
+    "tool": "resume_reconstruct",
+    "owner_count": "3",
+    "owner_head": "d40876aec8bef3b9b9877d38366fcf3036584d76240d7ae1e1681804786c0f32"
+  },
+  "cases": {
+    "exact_actual_owner_fields": true,
+    "no_content_or_authority": true,
+    "no_line_injection_or_partial_output": true,
+    "fresh_owner_head_not_falsely_pinned": true,
+    "producer_maps_exact_fields": true,
+    "fresh_readback_maps_exact_fields": true,
+    "workflow_other_behavior_identical": true
+  },
+  "pass": 7,
+  "total": 7
+}
