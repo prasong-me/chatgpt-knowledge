@@ -74,3 +74,4 @@
 * [R67 — Gemini + Dot: source-grounded completion and recovery across queue, MCP and native iOS](2026-12-29-source-semantics-pgmq-mcp-tunnel-apple-recovery.md)
 * [R68 — Gemini + Dot: owner association, MCP replay and restart-safe native references](2026-12-29-owner-association-mcp-eventstore-apple-storage.md)
 * [R69 — Gemini + Dot: partial recovery, streaming/webhooks and native resumable transfer](2026-12-29-partial-recovery-openai-webhooks-resumedata.md)
+* [R70 — Gemini + Dot: Web App comparison, OAuth discovery and iOS networking](2026-12-29-ollama-oauth-pkce-ios-local-network-ats.md)
