@@ -1,0 +1,110 @@
+{
+  "actual_work_id": "lab-r32-aa01f6f2591e6cb9",
+  "bounded_read_owner": {
+    "action_sha256": "97b4e8b28257856ef20c67336d7f85a403e9afa3b70d1583a670aeedbe8e1f78",
+    "action_status": "SUCCESS",
+    "canonical_source": {
+      "blob_sha": "246d8cbc6d76b3813bd1016e2e95285995cec033",
+      "branch": "main",
+      "repository": "prasong-me/Portable-Memory-Ledger"
+    },
+    "count": 2,
+    "head": "83f960ebb819751df2d2d052cfb087e8bb88e2f53b0bf1b3a0a1d4375db89989",
+    "independent_verifier": "NOT_CONFIGURED",
+    "owner_observation": {
+      "complete": true,
+      "returned_count": 0,
+      "storage_backend": "file",
+      "verification": {
+        "entries": 0,
+        "head": "0000000000000000000000000000000000000000000000000000000000000000",
+        "valid": true
+      }
+    },
+    "receipt": {
+      "entry_hash": "83f960ebb819751df2d2d052cfb087e8bb88e2f53b0bf1b3a0a1d4375db89989",
+      "scope_id": "lab-r31-ck-continuation",
+      "sequence": 2,
+      "work_id": "lab-r32-aa01f6f2591e6cb9"
+    },
+    "tool": "resume_reconstruct",
+    "valid": true,
+    "workflow_status": "EXECUTED_UNVERIFIED"
+  },
+  "canonical_index": {
+    "blob_sha": "246d8cbc6d76b3813bd1016e2e95285995cec033",
+    "bytes": 19286,
+    "returned_excerpt_chars": 12000,
+    "source": "https://github.com/prasong-me/Portable-Memory-Ledger/blob/main/knowledge/memory-index-and-operating-context.md"
+  },
+  "classification": "PUBLIC_LAB_ONLY",
+  "handler_status": "SUCCESS",
+  "handoff_status": "OWNER_RECORD_MATCHED",
+  "independent_verifier": "NOT_CONFIGURED",
+  "input_pins": {
+    "canonical-index.md": "1e1e929baa9bdcc94826652ca362edd7545f069d1ae3dd9582a57b6964a499f7",
+    "continuation-handoff-r31.json": "0203374f3e843959e549b793a8b656a559ad7135adc9101709418fad6a3c6812",
+    "continuation-packet-r31.json": "aa01f6f2591e6cb9ae7ac34cc60eb7ee58b7efa148cc791a9998cbb7693416a1",
+    "lab-ck-owner-r31.jsonl": "3f5efd7bb82e4842ca1c80d1e1be7880276eb214f39b48349fcfbb4c12f89338"
+  },
+  "local_evidence_entries": 0,
+  "network_requests": 0,
+  "new_receipt": {
+    "entry_hash": "83f960ebb819751df2d2d052cfb087e8bb88e2f53b0bf1b3a0a1d4375db89989",
+    "scope_id": "lab-r31-ck-continuation",
+    "sequence": 2,
+    "work_id": "lab-r32-aa01f6f2591e6cb9"
+  },
+  "next_mcp_input": {
+    "arguments": {
+      "paths": [
+        "knowledge/iris-token-free-html-execution-clients.md"
+      ],
+      "scope_id": "lab-r31-ck-continuation"
+    },
+    "tool": "resume_reconstruct"
+  },
+  "next_operation_invoked": "resume_reconstruct",
+  "offline_source_calls": [
+    {
+      "blob_sha": "246d8cbc6d76b3813bd1016e2e95285995cec033",
+      "method": "GET",
+      "path": "/repos/prasong-me/Portable-Memory-Ledger/contents/knowledge/memory-index-and-operating-context.md"
+    }
+  ],
+  "original_r31_owner_unchanged": true,
+  "owner_file_sha256": "ee3545e3191acced66a7d8b608db73b2946e810c0518229dc0eeec390de1711b",
+  "owner_prefix_preserved": true,
+  "prior_receipt": {
+    "entry_hash": "245c076cd8b79a4b80aafe4a79e2421588a78990924932f7b53cca3397aa398c",
+    "scope_id": "lab-r31-ck-continuation",
+    "sequence": 1,
+    "work_id": "lab-r31-work-001"
+  },
+  "production_dispatch": false,
+  "source_body_published": false,
+  "source_pins": {
+    "continuity_kernel/contracts.py": "e896d145d62bd786b753120f2343e031f0dc0421aa27c76e922c6ce0f9da0e76",
+    "continuity_kernel/host.py": "3319d54c604efef9f809cd92334f3c5aa6c7163c7423dd3448a09ea163f26f08",
+    "continuity_kernel/layers/__init__.py": "001e70a3ad40035b56686e9a1eea62c3f1f31db63235cdba5e26f9f588a47753",
+    "continuity_kernel/layers/action.py": "4619d56328711efe3f7486d6e5092e7b70fea45a6ad58b1f32c78b3e980c75fc",
+    "continuity_kernel/layers/assurance.py": "b30514c0bf0586ee4507d9ffac0c6638e0a7d0eb7ed94fe2cd6c0bfbbbfa8bcd",
+    "continuity_kernel/layers/capability.py": "790098c1c978d66f16293adc2fb1849fb486320676afd61cdd6ddb6165730d7c",
+    "continuity_kernel/layers/context.py": "c1f221c804bd097885d75a23bd6913587d6603f6f846d21812a19a3ed0943cea",
+    "continuity_kernel/layers/continuity.py": "37e89829516526327ecc2f81b2b37ec606fe49fb002a680357eb2ecc9bd3a0f3",
+    "continuity_kernel/layers/delivery.py": "9f396fbad0cc5a563228104d3f86c9063c2f70bd1df0dbe68c1af8ab65b4c0a8",
+    "continuity_kernel/layers/direction.py": "be8ea8ebf1677e705e95affb007ca906721e62a5dca47b12c693adc1fc39f919",
+    "continuity_kernel/orchestrator.py": "560017da6c6dd99b6d1e269718ffa8e7d4d739e014f1e3e9a85f602074e5e4cb",
+    "continuity_kernel/runtime/actions_adapter.py": "dfa091483388e5e0793c81863f538e3d14a783eb2d4e46dbb75a9a3b91f8b320",
+    "continuity_kernel/runtime/backend_bridge.py": "af11624a2212431281eb9912d8fe9fe2d3e6339b8cd69579f978b90ba20751c4",
+    "continuity_kernel/state.py": "10d1a4e16e961492fea10a3ad452081fedae82987e95f726dc94923418d20f06",
+    "iris_core_runtime/errors.py": "facd00c00dfffdcce53ab965f179ff01f7ee03cf5fd12b5db5f9737dbfc9a896",
+    "iris_core_runtime/evidence.py": "9f8922c112f1385ae3e13fda25c71eee7d7cdbf0a3e8a160042325d7c9c7dcc9",
+    "iris_core_runtime/resume.py": "7db4ca057351bf335218afc9fcf6bfb3ca255476b5e3ef17bc968475c737ed6d",
+    "iris_core_runtime/security.py": "a7d2fe61dca392e7c649f1e077e2a1e51f2187b10128b973e6a17806903c1a29",
+    "iris_core_runtime/storage.py": "336cfd425e9286a6a909647ac87c282c80efc64e7c8632656377c2ed1cbaae9c",
+    "iris_core_runtime/tools.py": "67fa1e946b0cecb5f226ce8c2b40f5fed9b333c68c43251737d01d8e2189c6d6"
+  },
+  "source_transport": "GITHUB_CONNECTOR_BYTES_REPLAY",
+  "workflow_status": "EXECUTED_UNVERIFIED"
+}
