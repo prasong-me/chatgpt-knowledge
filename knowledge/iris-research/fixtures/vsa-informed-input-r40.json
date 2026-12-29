@@ -1,0 +1,51 @@
+{
+  "classification": "PUBLIC_LAB_ONLY",
+  "consumer_trust_binding": null,
+  "document_is_attestation": false,
+  "evidence_input_reference_not_attestation": "14ca16c5aca6e701fd64a4a9565cd579fdd530caf9457e49bf829ba16acb50b9",
+  "iris_unbound_result": {
+    "checks": [],
+    "independent": false,
+    "limitations": [
+      "No separate independent verification service is connected; execution is not marked verified."
+    ],
+    "readback": null,
+    "status": "NOT_CONFIGURED",
+    "verified": false
+  },
+  "owner_action_sha256": "1f2f6b63e3853b278158a0823ff58fa5fb498d2a530b06a4ccf68231152b2d39",
+  "owner_receipt_reference": {
+    "entry_hash": "d40876aec8bef3b9b9877d38366fcf3036584d76240d7ae1e1681804786c0f32",
+    "scope_id": "lab-r31-ck-continuation",
+    "sequence": 3,
+    "work_id": "lab-r33-c4e120a32d4cad63"
+  },
+  "potential_format": "https://slsa.dev/verification_summary/v1",
+  "production_authority": null,
+  "promoted_to_completed_verified": false,
+  "request_sha256": "157d5d80721f0e610a2a65dd1d35521fdb7743675b950683c699f25b65c384d8",
+  "schema": "iris.research.vsa-informed-verifier-input/v1",
+  "signature_present": false,
+  "signer_identity": null,
+  "source_git_blob_reference": "5546d252ebb7cec046e4a1e8bba26e97fa77126d",
+  "subject_candidates": [
+    {
+      "digest": {
+        "sha256": "9f0708c484497b73aa559a712260c2d1fe72a5551c3d188dfe6288147f23338a"
+      },
+      "name": "independent-verifier-request-r39.json"
+    },
+    {
+      "digest": {
+        "sha256": "d3366dc633640e47c0167adc76758fe593cdd9e6374cfc98e6bd6bfe1489c0ea"
+      },
+      "name": "knowledge/iris-token-free-html-execution-clients.md"
+    }
+  ],
+  "transport_artifact_sha256": "6e8363660c0e7055aa869690c36c2d07c7724db292b1e45c311afd6ff0729ace",
+  "transport_receipt_sha256": "83f63ccfaf5240055c8198ae9aa3d864974a1d8d0618425fba5c7303d60f2dd9",
+  "verification_summary": null,
+  "verified_policy": null,
+  "verifier_identity": null,
+  "workflow_status": "EXECUTED_UNVERIFIED"
+}
