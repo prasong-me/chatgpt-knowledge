@@ -58,3 +58,4 @@
 * [R55 — One integrated existing IRIS implementation candidate (Dot)](2026-12-29-integrated-existing-iris-implementation.md)
 * [R56 — Complete existing source workspace handoff from R55 (Dot)](2026-12-29-complete-source-workspace-handoff.md)
 * [R57 — Existing console dispatch identity and effect-aware feedback (Dot)](2026-12-29-existing-console-dispatch-identity.md)
+* [R58 — Complete IRIS implementation handoff (Dot)](2026-12-29-complete-implementation-handoff.md)
