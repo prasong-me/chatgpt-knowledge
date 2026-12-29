@@ -1,0 +1,66 @@
+--- a/web/index.html
++++ b/web/index.html
+@@ -23,6 +23,7 @@
+       <a class="nav-item" href="#mcp"><span class="nav-icon">⌁</span> MCP endpoint</a>
+       <a class="nav-item" href="#connection"><span class="nav-icon">⌁</span> API connection</a>
+       <a class="nav-item" href="guide.html"><span class="nav-icon">≡</span> Guide</a>
++      <a class="nav-item" href="./lab/continuation-r36.html"><span class="nav-icon">↗</span> Continuation file (Lab)</a>
+       <a class="nav-item" href="#dispatch"><span class="nav-icon">↗</span> Dispatch</a>
+       <a class="nav-item" href="#response"><span class="nav-icon">≡</span> Response</a>
+       <div class="sidebar-bottom">
+--- /dev/null
++++ b/web/lab/continuation-r36.html
+@@ -0,0 +1,53 @@
++<!doctype html>
++<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
++<title>IRIS continuation file</title><style>
++body{font:16px system-ui;max-width:480px;margin:32px auto;padding:0 16px;color:#101c30}input,button{box-sizing:border-box;width:100%;margin:8px 0 18px;padding:12px;font:inherit}label{font-weight:600}button{background:#174568;color:#fff;border:0;border-radius:8px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eef2f6;padding:14px;border-radius:8px}</style>
++</head><body><h1>IRIS — ส่งต่อข้อมูลที่บันทึกแล้ว</h1><p>อ่านและสร้างไฟล์บนอุปกรณ์เท่านั้น ไม่เรียก AI ไม่เชื่อมเครือข่าย และไม่ออก owner receipt</p>
++<label for="file">ไฟล์ผล R33</label><input id="file" type="file" accept=".json,application/json">
++<label for="digest">SHA-256 ของไฟล์ต้นทาง (จาก GitBook หรือ handoff ที่เชื่อถือได้)</label><input id="digest" placeholder="64 ตัวอักษร" autocomplete="off">
++<button id="run">สร้าง continuation file</button><pre id="status" role="status">ยังไม่เลือกไฟล์</pre>
++<button id="save" disabled>บันทึกไฟล์</button>
++<script type="module">
++// Deterministic offline client capability, not an IRIS owner or authorization gate.
++async function prepareContinuation(bytes, expectedDigest) {
++  if (!(bytes instanceof Uint8Array) || !/^[0-9a-f]{64}$/i.test(expectedDigest)) throw Error("INPUT_DIGEST_REQUIRED");
++  const hex = b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2,"0")).join("");
++  const rawHash = hex(await crypto.subtle.digest("SHA-256",bytes));
++  if (rawHash !== expectedDigest.toLowerCase()) throw Error("INPUT_DIGEST_MISMATCH");
++  const x=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
++  if (x.classification!=="PUBLIC_LAB_ONLY" || x.production_dispatch!==false ||
++      x.next_client_candidate?.operation!=="prepare_continuation_file") throw Error("NOT_R33_LAB_HANDOFF");
++  const rec=x.new_receipt, prior=x.prior_receipt, ref=x.bounded_read_owner;
++  if (!rec || !prior || !ref || rec.sequence!==prior.sequence+1 ||
++      JSON.stringify(rec)!==JSON.stringify(ref.receipt) || ref.action_status!=="SUCCESS" ||
++      x.handoff_status!=="OWNER_RECORD_MATCHED" || !/^[0-9a-f]{64}$/.test(ref.action_sha256))
++    throw Error("HANDOFF_REFERENCE_MISMATCH");
++  // Reference only; an actual service must independently resolve the receipt.
++  const continuation={schema:"iris-derived-client-continuation-r33",classification:"PUBLIC_LAB_ONLY",
++    input_sha256:rawHash,receipt_reference:rec,prior_receipt_reference:prior,
++    recorded_action_sha256:ref.action_sha256,recorded_workflow_status:x.workflow_status,
++    independent_verifier:x.independent_verifier,selected_source:{path:x.retrieved_source.path,blob_sha:x.retrieved_source.blob_sha,sha256:x.retrieved_source.sha256},
++    authority:null,operation_executed:false,network_invoked:false,model_invoked:false,
++    next_recipient:"existing-owner-backed-runtime",next_action:"resolve_receipt_and_authorized_route"};
++  const text=JSON.stringify(continuation,null,2)+"\n";
++  const outHash=hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text)));
++  return {bytes:new TextEncoder().encode(text),sha256:outHash,reference:continuation};
++}
++
++const MAX_FILE_BYTES=2*1024*1024;
++let output=null,runGen=0;const $=id=>document.getElementById(id);
++function invalidate(){runGen++;output=null;$("save").disabled=true;$("status").textContent="ข้อมูลเปลี่ยนแล้ว กรุณากดสร้างไฟล์ใหม่";}
++$("file").onchange=invalidate;
++$("digest").oninput=invalidate;
++$("run").onclick=async()=>{const myGen=++runGen;output=null;$("save").disabled=true;try {
++ const f=$("file").files[0];if(!f)throw Error("เลือกไฟล์ก่อน");
++ if(f.size>MAX_FILE_BYTES)throw Error("FILE_TOO_LARGE");
++ const expectedDigest=$("digest").value.trim();
++ const buf=await f.arrayBuffer();if(myGen!==runGen)return;
++ const res=await prepareContinuation(new Uint8Array(buf),expectedDigest);if(myGen!==runGen)return;
++ output=res;
++ $("status").textContent="สร้างไฟล์สำเร็จ\nSHA-256: "+output.sha256+"\nอ้างอิง sequence "+output.reference.receipt_reference.sequence+"; ยังไม่ได้เรียก owner";
++ $("save").disabled=false;
++ }catch(e){if(myGen!==runGen)return;$("status").textContent=e.message;}};
++$("save").onclick=()=>{if(!output)return;const url=URL.createObjectURL(new Blob([output.bytes],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="iris-derived-continuation-r33.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
++</script></body></html>
