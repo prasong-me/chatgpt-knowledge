@@ -69,3 +69,4 @@
 * [2026-12-29 — Lumo: Backup restoration assurance and owner execution boundary](2026-12-29-lumo-backup-restore-owner-boundary.md)
 * [R63 — Gemini: owner snapshot window, audience-bound receipt and client capabilities; actual Gateway v6](2026-12-29-pg-stable-snapshot-oidc-client-capabilities.md)
 * [R64 — Gemini: immutable watermark, acknowledged retry and session-loss recovery; real Agent request recovery](2026-12-29-watermark-pagination-idempotency-stateless-recovery.md)
+* [R65 — Gemini + Dot: source surfaces, native iOS invocation and upstream reuse](2026-12-29-surface-map-apple-openai-celery-fastapi-runpod.md)
