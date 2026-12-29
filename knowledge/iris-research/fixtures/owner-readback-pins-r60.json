@@ -1,0 +1,21 @@
+{
+  "base": "R58 complete source",
+  "candidate_files": 98,
+  "candidate_sha256": {
+    "web/app.js": "9a9f57acaf81ff7af8583436387f5cb020b0f24c60ab4e0d124231f5c5ab706d",
+    "web/command.html": "27a055763cd52377b322a1d9a19f182f14f0898719204fa0438e59063a185959",
+    "web/command.js": "4b3ddd19aa0ba1a941008cbed84e9c0fa5b882c6a7ea896f1cd02f57e1b1d3a8",
+    "web/dispatch-readback.js": "6e1f7988720c4a3d3ee059fe1bdd182e55c03b8ceae86e850f36440cdfb95371",
+    "web/index.html": "a9f9ffe67f22c39435218a39c2aaaf3ae2de2d6eebf2ff983dc7e222e5684750",
+    "web/service-worker.js": "2cf98cc1196caf1c73012bf22454e02a23de7b275d113d46345a5c2018fd60cc"
+  },
+  "patch_sha256": "36c5d9bc2326d34d2d079c39b570282927de0ea6d531f4a40191de8a73dbe8b7",
+  "source_sha256": {
+    "web/app.js": "1cf0185e197938070fc695b0e40182a061d6392e37e34847331212bfa54085d0",
+    "web/command.html": "df45354a9e5dd385caf3908cdcecadbf5b2c45f95ac1acd057b65f28288fe52a",
+    "web/command.js": "54fdea8a9cf7e16046dd70b1485fcfcf37844be1b835d9a7ffad7c22f7bfec61",
+    "web/index.html": "45f9ce6b10a8adab38dd35d51b1bc65327f1786b8103e3cf13fb10811b758bf8",
+    "web/service-worker.js": "961a7258ab85617e2cc738350cec51fba6e2101be92b4ed5bf3a4cb0aeebcc77"
+  },
+  "unchanged": 92
+}
