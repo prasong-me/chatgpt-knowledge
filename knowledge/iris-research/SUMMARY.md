@@ -2,6 +2,7 @@
 
 * [แผนที่นำทาง IRIS ทั้งระบบ](IRIS-SYSTEM-NAVIGATION.md)
 * [แผนที่ทางเข้าแหล่งข้อมูล Apple/OpenAI และ Open Standards](SOURCE-ROUTING.md)
+* [Browser Use — แผนที่แพลตฟอร์มฟรีและเครื่องมือเดิม](BROWSER-FREE-PLATFORM-ROUTING.md)
 * [IRIS Research GitBook](README.md)
 * [2026-12-28 — Durable execution, receipt and independent state](2026-12-28-durable-execution-receipt.md)
 * [2026-12-28 — GitHub Runtime: observed execution and result reuse](2026-12-28-github-runtime-evidence.md)
