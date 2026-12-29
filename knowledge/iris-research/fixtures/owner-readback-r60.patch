@@ -1,0 +1,280 @@
+diff --git a/web/app.js b/web/app.js
+index 8100a79..f9a827a 100644
+--- a/web/app.js
++++ b/web/app.js
+@@ -68,15 +68,41 @@ function describeDispatch(body) {
+     return ["No route reported success. Recover or reconcile existing effects before retrying.", "warning"];
+   return ["Runtime returned no recognized dispatch outcome.", "warning"];
+ }
++function showReadback(projection, original) {
++  showResponse({original_response: original, readback: projection});
++  if (projection.status === "RECORDED_DISPATCH_RESULT") {
++    const [description, kind] = describeDispatch(projection.result);
++    showFeedback("dispatch-feedback", "Existing owner receipt: " + description + " Evidence ID: " + projection.evidence_id + ". Raw output not retrieved.", kind);
++  } else {
++    showFeedback("dispatch-feedback", "Owner readback: " + projection.status + ". Evidence ID preserved: " + projection.evidence_id + ". No new work submitted.", "warning");
++  }
++}
++async function recoverOnce(base, token, request, original) {
++  try {
++    const endpoint = "/state/" + encodeURIComponent(request.scope_id);
++    const response = await fetch(base + endpoint + "?limit=100", {
++      method: "GET", cache: "no-store",
++      headers: {"Authorization": "Bearer " + token, "Accept": "application/json"}
++    });
++    if (!response.ok) return false;
++    const body = await response.json();
++    const projected = IRISDispatchReadback.project(body, request.scope_id, request.evidence_id);
++    showReadback(projected, original);
++    return true;
++  } catch {
++    // Preserve the original unknown outcome; do not retry the operation or the read.
++    return false;
++  }
++}
+ async function dispatch() {
+   const button = $("dispatch-run");
+   if (button.disabled) return;
+   button.disabled = true;
+   showFeedback("dispatch-feedback", "Validating request and submitting POST /run …");
+-  let request, submitted = false, httpStatus;
++  let request, submitted = false, httpStatus, base, token;
+   try {
+-    const base = apiBase();
+-    const token = tokenInput.value.trim();
++    base = apiBase();
++    token = tokenInput.value.trim();
+     if (!token) throw new Error("Enter the Bearer token before dispatch.");
+     const input = JSON.parse($("request-body").value);
+     if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Request body must be a JSON object.");
+@@ -102,6 +128,7 @@ async function dispatch() {
+     showResponse({http_status: httpStatus, endpoint: "/run", scope_id: request.scope_id, evidence_id: request.evidence_id, response: body});
+     if (!response.ok) {
+       showFeedback("dispatch-feedback", "HTTP " + httpStatus + ". Effect not established by this response; evidence ID preserved.", "warning");
++      if (httpStatus >= 500) await recoverOnce(base, token, request, {http_status:httpStatus, response:body});
+       return;
+     }
+     const [description, kind] = describeDispatch(body || {});
+@@ -111,6 +138,7 @@ async function dispatch() {
+     const ids = submitted ? {scope_id: request.scope_id, evidence_id: request.evidence_id} : {};
+     showResponse({status, ...ids, ...(httpStatus === undefined ? {} : {http_status: httpStatus}), error: error.message});
+     showFeedback("dispatch-feedback", submitted ? "Outcome unknown. Read existing scope state; evidence ID preserved: " + request.evidence_id : error.message, submitted ? "warning" : "error");
++    if (submitted) await recoverOnce(base, token, request, {status, ...ids, error:error.message});
+   } finally {
+     button.disabled = false;
+   }
+@@ -123,15 +151,23 @@ async function readState() {
+     const base = apiBase();
+     const token = tokenInput.value.trim();
+     if (!token) throw new Error("Enter the Bearer token to read scope state.");
+-    const scopeId = encodeURIComponent((scopeInput && scopeInput.value.trim()) || "default");
+-    const response = await fetch(base + "/state/" + scopeId, {
+-      method: "GET",
++    const selectedScope = (scopeInput && scopeInput.value.trim()) || "default";
++    const scopeId = encodeURIComponent(selectedScope);
++    const response = await fetch(base + "/state/" + scopeId + "?limit=100", {
++      method: "GET", cache: "no-store",
+       headers: { "Authorization": "Bearer " + token, "Accept": "application/json" }
+     });
+     const body = await response.json().catch(() => ({ detail: "Non-JSON response." }));
+     showResponse({ http_status: response.status, endpoint: "/state/" + scopeId, response: body });
+     if (!response.ok) throw new Error("HTTP " + response.status + ": " + (body.detail || response.statusText));
+     showFeedback("connection-feedback", "Loaded scope state (" + (body.ledger ? body.ledger.entries : 0) + " entries).", "success");
++    let input;
++    try { input = JSON.parse($("request-body").value); } catch {}
++    const id = typeof input?.evidence_id === "string" ? input.evidence_id.trim() : "";
++    if (id && input.scope_id === selectedScope &&
++        (!dispatchBindings.has(id) || dispatchBindings.get(id) === JSON.stringify([base,selectedScope,input.payload]))) {
++      showReadback(IRISDispatchReadback.project(body, selectedScope, id), {http_status:response.status, response:body});
++    }
+   } catch (error) {
+     showFeedback("connection-feedback", error.message, "error");
+   } finally {
+diff --git a/web/command.html b/web/command.html
+index c544635..78cf6d6 100644
+--- a/web/command.html
++++ b/web/command.html
+@@ -13,6 +13,7 @@
+   <link rel="apple-touch-icon" href="./iris-icon.svg">
+   <title>IRIS — Command Console</title>
+   <link rel="stylesheet" href="./command.css">
++  <script src="./dispatch-readback.js" defer></script>
+   <script src="./command.js" defer></script>
+ </head>
+ <body>
+diff --git a/web/command.js b/web/command.js
+index a39acea..e04ac8e 100644
+--- a/web/command.js
++++ b/web/command.js
+@@ -51,7 +51,7 @@ async function request(path,body,retried=false,endpoint=base()){
+  const key=accessToken||token.value.trim();if(!key)throw new Error("กดเชื่อมต่อบัญชี IRIS ผ่าน OAuth ก่อน");
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+  try{
+-  const res=await fetch(endpoint+path,{method:body?"POST":"GET",signal:controller.signal,headers:{"Authorization":"Bearer "+key,"Accept":"application/json",...(body?{"Content-Type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})});
++  const res=await fetch(endpoint+path,{method:body?"POST":"GET",...(body?{}:{cache:"no-store"}),signal:controller.signal,headers:{"Authorization":"Bearer "+key,"Accept":"application/json",...(body?{"Content-Type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})});
+   if(res.status===401&&!retried&&refreshToken){
+    const refreshed=await formPost("/oauth/token",{grant_type:"refresh_token",refresh_token:refreshToken},endpoint);
+    accessToken=refreshed.access_token;refreshToken=refreshed.refresh_token;token.value=accessToken;
+@@ -72,7 +72,23 @@ async function health(){
+  }catch(e){$("health").textContent="เชื่อมต่อไม่สำเร็จ";$("dot").style.background="var(--red)";feedback(e.message,"error");show({status:"health_check_failed",error:e.message})}
+  finally{b.disabled=false}
+ }
+-const commandIdentities=new Map();
++const commandIdentities=new Map(), lastWorkByScope=new Map();
++const stateKey=(endpoint,scopeId)=>JSON.stringify([endpoint,scopeId]);
++const readOnlyCommands=new Set(["help","คำสั่ง","ช่วยเหลือ","วิธีใช้","ตรวจสถานะ","สถานะ","status","health","ตรวจระบบ","ดูเครื่องมือ","รายการเครื่องมือ","tools","เครื่องมือ","อ่านหลักฐาน","ตรวจหลักฐาน","อ่านสถานะ","state","evidence"]);
++function showReadback(projection, original){
++ show({original_response:original,readback:projection});
++ if(projection.status==="RECORDED_DISPATCH_RESULT"){
++  const [label,kind]=dispatchFeedback(projection.result);
++  feedback("Receipt เดิมจากเจ้าของข้อมูล: "+label+" · Evidence ID: "+projection.evidence_id+" (ยังไม่ได้ดึงผลดิบ)",kind);
++ }else feedback("สถานะ Receipt: "+projection.status+" · Evidence ID เดิม: "+projection.evidence_id+" · ไม่ได้สั่งงานใหม่","warning");
++}
++async function recoverOnce(endpoint,body,original){
++ try{
++  if(base()!==endpoint||(scope.value.trim()||"default")!==body.scope_id)return;
++  const r=await request("/state/"+encodeURIComponent(body.scope_id)+"?limit=100",null,false,endpoint);
++  if(r.ok)showReadback(IRISDispatchReadback.project(r.response,body.scope_id,body.evidence_id),original);
++ }catch{/* Preserve original outcome; no automatic dispatch or repeated read. */}
++}
+ function commandBinding(endpoint,text){return JSON.stringify([endpoint,scope.value.trim()||"default",text])}
+ function newWork(){
+  if($("send").disabled)return;
+@@ -98,29 +114,40 @@ async function send(){
+  const b=$("send"),text=command.value.trim();if(b.disabled)return;
+  if(!text){feedback("พิมพ์คำสั่งก่อนส่ง","error");return}
+  b.disabled=true;$("new-work").disabled=true;feedback("กำลังส่งคำสั่งและรอผลจาก Runtime…");
+- let body,submitted=false;
++ let body,submitted=false,endpoint,isWork=false;
+  try{
+-  const endpoint=base();
++  endpoint=base();
+   if(!(accessToken||token.value.trim()))throw new Error("กดเชื่อมต่อบัญชี IRIS ผ่าน OAuth ก่อน");
+   const binding=commandBinding(endpoint,text);
+   if(!commandIdentities.has(binding))commandIdentities.set(binding,"console-"+randomText(18));
+   body={scope_id:scope.value.trim()||"default",command:text,evidence_id:commandIdentities.get(binding)};
++  isWork=!readOnlyCommands.has(text.toLowerCase().trim().split(/\s+/).join(" "));
++  if(isWork)lastWorkByScope.set(stateKey(endpoint,body.scope_id),body.evidence_id);
+   submitted=true;
+   const r=await request("/command",body,false,endpoint);
+   show({http_status:r.http_status,scope_id:body.scope_id,evidence_id:body.evidence_id,response:r.response});
+-  if(!r.ok){feedback("HTTP "+r.http_status+" ยังยืนยันผลไม่ได้ · Evidence ID: "+body.evidence_id,"warning");return}
++  if(!r.ok){
++   feedback("HTTP "+r.http_status+" ยังยืนยันผลไม่ได้ · Evidence ID: "+body.evidence_id,"warning");
++   if(isWork&&r.http_status>=500)await recoverOnce(endpoint,body,r);
++   return
++  }
+   const mode=r.response?.mode;
+   if(mode==="dispatch"){
++   lastWorkByScope.set(stateKey(endpoint,body.scope_id),body.evidence_id);
+    const [label,kind]=dispatchFeedback(r.response);
+    feedback(label+" · Evidence ID: "+body.evidence_id,kind);
+   }else if(["help","health","tools","evidence"].includes(mode)){
+    feedback("Runtime ส่งข้อมูลกลับแล้ว","success");
++   const id=lastWorkByScope.get(stateKey(endpoint,body.scope_id));
++   if(mode==="evidence"&&id)showReadback(IRISDispatchReadback.project(r.response,body.scope_id,id),r);
+   }else{
+    feedback("Runtime ไม่ได้ระบุผลการทำงาน · Evidence ID: "+body.evidence_id,"warning");
+   }
+  }catch(e){
+   feedback(submitted?"ยังไม่ทราบผล อ่านสถานะเดิมก่อนส่งซ้ำ · Evidence ID: "+body.evidence_id:e.message,submitted?"warning":"error");
+-  show({status:submitted?"command_outcome_unknown":"request_not_submitted",...(submitted?{scope_id:body.scope_id,evidence_id:body.evidence_id}:{}),error:e.message});
++  const original={status:submitted?"command_outcome_unknown":"request_not_submitted",...(submitted?{scope_id:body.scope_id,evidence_id:body.evidence_id}:{}),error:e.message};
++  show(original);
++  if(submitted&&isWork)await recoverOnce(endpoint,body,original);
+  }
+  finally{b.disabled=false;$("new-work").disabled=false}
+ }
+diff --git a/web/dispatch-readback.js b/web/dispatch-readback.js
+new file mode 100644
+index 0000000..274b8ee
+--- /dev/null
++++ b/web/dispatch-readback.js
+@@ -0,0 +1,37 @@
++/* Project one existing owner-snapshot receipt; never execute or read raw output. */
++(function(root) {
++  "use strict";
++  function project(snapshot, scopeId, evidenceId) {
++    const result = (status, extra = {}) => ({status, scope_id: scopeId,
++      evidence_id: evidenceId, evidence_source: "existing_owner_snapshot", ...extra});
++    if (!evidenceId || !snapshot || snapshot.scope_id !== scopeId ||
++        snapshot.ledger?.valid !== true || !Array.isArray(snapshot.entries))
++      return result("OWNER_SNAPSHOT_UNAVAILABLE");
++    const records = snapshot.entries;
++    const count = snapshot.ledger.entries;
++    const complete = snapshot.complete === true && Number.isInteger(count) &&
++      snapshot.returned_count === records.length && count === records.length;
++    const starts = records.filter(r => r?.payload?.evidence_id === evidenceId);
++    const ends = records.filter(r => r?.payload?.evidence_id === evidenceId + ":result");
++    if (starts.length > 1 || ends.length > 1 ||
++        (starts.length === 1 && starts[0].event_type !== "DISPATCH_STARTED"))
++      return result("EVIDENCE_ID_CONFLICT");
++    if (!ends.length) {
++      return result(starts.length ? "STARTED_RESULT_UNRESOLVED" :
++        complete ? "NOT_RECORDED_IN_OWNER" : "OWNER_WINDOW_INCOMPLETE");
++    }
++    const end = ends[0], p = end.payload;
++    if (end.event_type !== "DISPATCH_FINISHED" || p.correlation_id !== evidenceId ||
++        (complete && !starts.length) ||
++        (starts.length && records.indexOf(starts[0]) >= records.indexOf(end)) ||
++        !((p.success === true && p.status === "succeeded") ||
++          (p.success === false && p.status === "recovery_pending")))
++      return result("EVIDENCE_ID_CONFLICT");
++    // A result metadata record is not a delivery or authorization to retry.
++    return result("RECORDED_DISPATCH_RESULT", {
++      owner_reported_valid: true, owner_window_complete: complete,
++      receipt_entry_hash: end.entry_hash,
++      result: p, raw_output_retrieved: false});
++  }
++  root.IRISDispatchReadback = Object.freeze({project});
++})(globalThis);
+diff --git a/web/index.html b/web/index.html
+index 538658a..732bf3b 100644
+--- a/web/index.html
++++ b/web/index.html
+@@ -7,6 +7,7 @@
+   <meta name="description" content="IRIS Core Runtime operator console">
+   <title>IRIS Core Runtime — Operator Console</title>
+   <link rel="stylesheet" href="./styles.css">
++  <script src="./dispatch-readback.js" defer></script>
+   <script src="./app.js" defer></script>
+ </head>
+ <body>
+diff --git a/web/service-worker.js b/web/service-worker.js
+index 89d565a..83de66f 100644
+--- a/web/service-worker.js
++++ b/web/service-worker.js
+@@ -1,14 +1,22 @@
+-const CACHE="iris-mobile-shell-v4";
+-const SHELL=["./command.html","./command.css","./command.js","./manifest.webmanifest","./iris-icon.svg"];
++const CACHE="iris-mobile-shell-v5";
++const SHELL=["./command.html","./command.css","./command.js","./dispatch-readback.js","./manifest.webmanifest","./iris-icon.svg"];
++const STATIC=new Set(SHELL.map(asset=>new URL(asset,self.location.href).href));
+ self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting())));
+-self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
++self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith("iris-mobile-shell-")&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
+ self.addEventListener("fetch",event=>{
+-  const url=new URL(event.request.url);
+-  if(event.request.method!=="GET"||url.origin!==self.location.origin)return;
+-  if(url.pathname.endsWith("/health")||url.pathname.includes("/command"))return;
+-  if(event.request.mode==="navigate"){
+-    event.respondWith(fetch(event.request).then(response=>{const copy=response.clone();caches.open(CACHE).then(cache=>cache.put("./command.html",copy));return response}).catch(()=>caches.match("./command.html")));
++  const request=event.request;
++  // Only known public static shell assets are cacheable. Authenticated state,
++  // MCP, tokens and every other API response bypass CacheStorage.
++  if(request.method!=="GET"||request.headers.has("Authorization")||!STATIC.has(request.url))return;
++  if(request.mode==="navigate"){
++    event.respondWith(fetch(request).then(response=>{
++      if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(request,copy))}
++      return response
++    }).catch(()=>caches.open(CACHE).then(cache=>cache.match(request))));
+     return;
+   }
+-  event.respondWith(caches.match(event.request).then(cached=>cached||fetch(event.request).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy))}return response})));
+-});
+\ No newline at end of file
++  event.respondWith(caches.open(CACHE).then(cache=>cache.match(request)).then(cached=>cached||fetch(request).then(response=>{
++    if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(request,copy))}
++    return response
++  })));
++});
