@@ -38,3 +38,4 @@
 * [R32 — Existing CK and Resume reconstruction continuation (Dot)](2026-12-29-ck-resume-reconstruct-continuation.md)
 * [R33 — Selected source and deterministic browser-local continuation (Dot)](2026-12-29-selected-source-browser-local-continuation.md)
 * [R34 — Client owner readback and separate source observation (Dot)](2026-12-29-client-owner-readback-separate-source-observation.md)
+* [R35 — Existing Actions selected-paths transport patch (Dot)](2026-12-29-actions-selected-paths-existing-owner-patch.md)
