@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="th">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IRIS Lab Offline (opt-in)</title></head>
+<body>
+<h1>เปิดใช้งานสำเนาออฟไลน์ของ IRIS Lab</h1>
+<p>เป็นทางเลือกเฉพาะหน้า Lab ไม่เปลี่ยนหน้า Console หรือไฟล์ Continuation เดิม ต้องเชื่อมต่อ HTTPS เพื่อเตรียมสำเนาครั้งแรก ไม่รับประกันว่าจะคงอยู่หากเบราว์เซอร์ล้างข้อมูล</p>
+<button id="enable" type="button">เตรียมสำเนาออฟไลน์</button>
+<p id="state" role="status">ยังไม่ได้เปิดใช้</p>
+<a id="open" href="./continuation-r36.html" hidden>เปิดหน้า Continuation</a>
+<section aria-labelledby="readiness-title">
+<h2 id="readiness-title">ตรวจสำเนาที่มีอยู่</h2>
+<p>การตรวจความพร้อมเป็นสถานะ ณ ตอนนี้ ไม่ยืนยันว่าจะเปิดได้หลังปิดเบราว์เซอร์หรือพื้นที่จัดเก็บถูกล้าง</p>
+<button id="check" type="button">ตรวจสำเนาและพื้นที่จัดเก็บ</button>
+<p>ทางเลือกต่อไปนี้ขอให้เบราว์เซอร์คงข้อมูลของทั้งเว็บไซต์ (origin) ไม่ใช่เฉพาะ Lab เท่านั้น</p>
+<button id="persist" type="button">ขอ persistent storage (ตัวเลือก)</button>
+<pre id="readiness" role="status">ยังไม่ตรวจ</pre>
+</section>
+<script type="module">
+const button=document.querySelector("#enable"), state=document.querySelector("#state"), link=document.querySelector("#open");
+const scope=new URL("./",location.href).href;
+const expected=new URL("./sw-r40.js",location.href).href;
+const PIN="5a4e49a4da795d9249d40d6c8e695d89df3aee47148e637ab180eebfb9e723e4";
+const TARGET=new URL("./continuation-r36.html",location.href).href;
+const CACHE="iris-lab-continuation-sha256-"+PIN;
+const checkBtn=document.querySelector("#check"),persistBtn=document.querySelector("#persist"),readiness=document.querySelector("#readiness");
+function usable(reg) {
+  return reg?.scope===scope && reg.active?.state==="activated" && reg.active.scriptURL===expected;
+}
+async function inspectReadiness() {
+  const report={cache_status:"UNSUPPORTED",cached_bytes:null,cached_sha256:null,
+    worker_active:false,storage_persisted:null,storage_usage_bytes:null,storage_quota_bytes:null,
+    device_offline_verified:false};
+  if (!isSecureContext) return report;
+  try {
+    if (navigator.serviceWorker?.getRegistration) {
+      report.worker_active=usable(await navigator.serviceWorker.getRegistration(TARGET));
+    }
+  }catch{}
+  try {
+    if (typeof caches!=="undefined" && typeof caches.match==="function") {
+      // CacheStorage.match with cacheName reads only; unlike caches.open it
+      // does not create a missing cache while inspecting readiness.
+      const response=await caches.match(TARGET,{cacheName:CACHE});
+      if(!response) report.cache_status="CACHE_MISS_OR_EVICTED";
+      else if(!response.ok||response.redirected) report.cache_status="CACHE_INVALID_RESPONSE";
+      else {
+        const bytes=await response.arrayBuffer();
+        const digest=await crypto.subtle.digest("SHA-256",bytes);
+        const hex=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,"0")).join("");
+        report.cached_bytes=bytes.byteLength;
+        report.cached_sha256=hex;
+        report.cache_status=hex===PIN?"CACHED_EXACT_BYTES_MATCH":"CACHE_PIN_MISMATCH";
+      }
+    }
+  }catch(e){report.cache_status="CACHE_READ_FAILED";}
+  try {
+    if(navigator.storage?.persisted) report.storage_persisted=await navigator.storage.persisted();
+  }catch{}
+  try {
+    if(navigator.storage?.estimate){
+      const est=await navigator.storage.estimate();
+      report.storage_usage_bytes=typeof est.usage==="number"?est.usage:null;
+      report.storage_quota_bytes=typeof est.quota==="number"?est.quota:null;
+    }
+  }catch{}
+  return report;
+}
+function busy(on){for(const b of [button,checkBtn,persistBtn])b.disabled=on;}
+async function refresh(persistResult) {
+  link.hidden=true;
+  const r=await inspectReadiness();
+  if(persistResult!==undefined)r.persist_request_result=persistResult;
+  readiness.textContent=JSON.stringify(r,null,2);
+  link.hidden=!(r.worker_active&&r.cache_status==="CACHED_EXACT_BYTES_MATCH");
+  return r;
+}
+checkBtn.onclick=async()=>{busy(true);link.hidden=true;try{await refresh();}finally{busy(false);}};
+persistBtn.onclick=async()=>{
+  busy(true);link.hidden=true;
+  try {
+    if(!isSecureContext||!navigator.storage?.persist) await refresh("UNSUPPORTED");
+    else {
+      let granted;
+      try{granted=await navigator.storage.persist();}catch{await refresh("REQUEST_FAILED");return;}
+      await refresh(granted===true?"GRANTED":"DECLINED");
+    }
+  }finally{busy(false);}
+};
+button.onclick=async()=>{
+  busy(true); link.hidden=true;
+  try {
+    if (!isSecureContext || !("serviceWorker" in navigator)) throw Error("เบราว์เซอร์ไม่รองรับในบริบทนี้");
+    state.textContent="กำลังเตรียมสำเนาที่ตรง SHA-256…";
+    const reg=await navigator.serviceWorker.register("./sw-r40.js",{scope:"./",updateViaCache:"none"});
+    if (!usable(reg)) {
+      const worker=reg.installing||reg.waiting;
+      if (worker) await new Promise((resolve,reject)=>{
+        const timer=setTimeout(()=>{worker.removeEventListener("statechange",check);reject(Error("ยังรอการเปิดใช้ ลองกลับมาตรวจใหม่"));},15000);
+        function check(){
+          if(usable(reg)||worker.state==="activated"){clearTimeout(timer);worker.removeEventListener("statechange",check);resolve();}
+          else if(worker.state==="redundant"){clearTimeout(timer);worker.removeEventListener("statechange",check);reject(Error("สำเนาไม่พร้อมใช้งาน"));}
+        }
+        worker.addEventListener("statechange",check);check();
+      });
+    }
+    if (!usable(reg)) throw Error("ยังไม่เปิดใช้ worker ของ Lab");
+    const report=await refresh();
+    state.textContent=report.worker_active&&report.cache_status==="CACHED_EXACT_BYTES_MATCH"?
+      "ตรวจพบสำเนาตรง SHA-256 ใน Lab ณ ตอนนี้ (ยังไม่ได้ทดสอบการเปิดซ้ำจริง)":
+      "Lab worker เปิดใช้แล้ว แต่ยังไม่พบสำเนาที่ตรวจยืนยันได้";
+  }catch(e){state.textContent=e.message;}
+  finally{busy(false);}
+};
+</script>
+</body></html>
