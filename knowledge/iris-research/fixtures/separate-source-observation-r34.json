@@ -1,0 +1,156 @@
+{
+  "classification": "PUBLIC_LAB_ONLY",
+  "observation_status": "CONTENT_AND_RECEIPT_MATCHED_LOCALLY",
+  "owner_readback_sha256": "602219d091045bc008cf5016f67445fff542631a3c890ea029066b8b20b70a3f",
+  "derived_sha256": "64c5910e8bf257cc81572fc1a3886fd0cb27611a322e2699cc8c7fb61a7625f8",
+  "r33_result_sha256": "a61a63bcd5f7402cf90a75ea924a26be43e5d55fcc4d2ec79788925c4ae882f2",
+  "owner_file_sha256": "8eb41b4efb2d1365786481ad53c93816ddbe4c1a290eb0809559064f341883e0",
+  "receipt_reference": {
+    "entry_hash": "d40876aec8bef3b9b9877d38366fcf3036584d76240d7ae1e1681804786c0f32",
+    "scope_id": "lab-r31-ck-continuation",
+    "sequence": 3,
+    "work_id": "lab-r33-c4e120a32d4cad63"
+  },
+  "action_sha256": "1f2f6b63e3853b278158a0823ff58fa5fb498d2a530b06a4ccf68231152b2d39",
+  "selected_source": {
+    "path": "knowledge/iris-token-free-html-execution-clients.md",
+    "blob_sha": "5546d252ebb7cec046e4a1e8bba26e97fa77126d",
+    "sha256": "d3366dc633640e47c0167adc76758fe593cdd9e6374cfc98e6bd6bfe1489c0ea"
+  },
+  "observed_checks": [
+    {
+      "class": "SOURCE_VERIFIED",
+      "source": "R33 derived file and bounded result",
+      "detail": "derived reference matches exact prior result",
+      "check": "derived_binding",
+      "result": "MATCH"
+    },
+    {
+      "class": "SOURCE_VERIFIED",
+      "source": "exact local CK owner file",
+      "detail": "all three owner entries and hashes reconstructed independently",
+      "check": "ck_chain",
+      "result": "MATCH"
+    },
+    {
+      "class": "SOURCE_VERIFIED",
+      "source": "R33 owner and R34 owner-reference observation",
+      "detail": "work/scope/sequence/hash and prior reference match",
+      "check": "receipt_binding",
+      "result": "MATCH"
+    },
+    {
+      "class": "SOURCE_VERIFIED",
+      "source": "local CK owner action result",
+      "detail": "recorded action digest and tool identity match",
+      "check": "action_binding",
+      "result": "MATCH"
+    },
+    {
+      "class": "SOURCE_VERIFIED",
+      "source": "pinned Portable-Memory-Ledger index",
+      "detail": "original Git blob and exact excerpt match",
+      "check": "canonical_index",
+      "result": "MATCH"
+    },
+    {
+      "class": "SOURCE_VERIFIED",
+      "source": "pinned selected Portable-Memory-Ledger source",
+      "detail": "source identity, exact returned bytes and bounded reference match",
+      "check": "selected_source",
+      "result": "MATCH"
+    },
+    {
+      "class": "SOURCE_VERIFIED",
+      "source": "recorded CK workflow status",
+      "detail": "historical status and authority remain unchanged",
+      "check": "state_nonpromotion",
+      "result": "MATCH"
+    },
+    {
+      "class": "SOURCE_VERIFIED",
+      "source": "local owner file",
+      "detail": "no mutation or additional checkpoint",
+      "check": "owner_unchanged",
+      "result": "MATCH"
+    }
+  ],
+  "implementation": "NODE_SEPARATE_PROCESS_NO_PYTHON_RUNTIME",
+  "owner_appended": false,
+  "production_authority": null,
+  "verification_result_candidate": {
+    "status": "LOCAL_EVIDENCE_MATCH_NO_INDEPENDENT_AUTHORITY",
+    "verified": false,
+    "independent": false,
+    "checks": [
+      {
+        "class": "SOURCE_VERIFIED",
+        "source": "R33 derived file and bounded result",
+        "detail": "derived reference matches exact prior result",
+        "check": "derived_binding",
+        "result": "MATCH"
+      },
+      {
+        "class": "SOURCE_VERIFIED",
+        "source": "exact local CK owner file",
+        "detail": "all three owner entries and hashes reconstructed independently",
+        "check": "ck_chain",
+        "result": "MATCH"
+      },
+      {
+        "class": "SOURCE_VERIFIED",
+        "source": "R33 owner and R34 owner-reference observation",
+        "detail": "work/scope/sequence/hash and prior reference match",
+        "check": "receipt_binding",
+        "result": "MATCH"
+      },
+      {
+        "class": "SOURCE_VERIFIED",
+        "source": "local CK owner action result",
+        "detail": "recorded action digest and tool identity match",
+        "check": "action_binding",
+        "result": "MATCH"
+      },
+      {
+        "class": "SOURCE_VERIFIED",
+        "source": "pinned Portable-Memory-Ledger index",
+        "detail": "original Git blob and exact excerpt match",
+        "check": "canonical_index",
+        "result": "MATCH"
+      },
+      {
+        "class": "SOURCE_VERIFIED",
+        "source": "pinned selected Portable-Memory-Ledger source",
+        "detail": "source identity, exact returned bytes and bounded reference match",
+        "check": "selected_source",
+        "result": "MATCH"
+      },
+      {
+        "class": "SOURCE_VERIFIED",
+        "source": "recorded CK workflow status",
+        "detail": "historical status and authority remain unchanged",
+        "check": "state_nonpromotion",
+        "result": "MATCH"
+      },
+      {
+        "class": "SOURCE_VERIFIED",
+        "source": "local owner file",
+        "detail": "no mutation or additional checkpoint",
+        "check": "owner_unchanged",
+        "result": "MATCH"
+      }
+    ],
+    "readback": {
+      "receipt_reference": {
+        "entry_hash": "d40876aec8bef3b9b9877d38366fcf3036584d76240d7ae1e1681804786c0f32",
+        "scope_id": "lab-r31-ck-continuation",
+        "sequence": 3,
+        "work_id": "lab-r33-c4e120a32d4cad63"
+      },
+      "action_sha256": "1f2f6b63e3853b278158a0823ff58fa5fb498d2a530b06a4ccf68231152b2d39"
+    },
+    "limitations": [
+      "Separate process and implementation, same research operator and lab scope; no independently authorized verification service or live environment. This does not revise prior CK records."
+    ]
+  }
+}
