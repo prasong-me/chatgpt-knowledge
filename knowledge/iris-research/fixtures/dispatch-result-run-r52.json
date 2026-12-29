@@ -1,0 +1,16 @@
+{
+  "classification": "SYNTHETIC_LOCAL_OPERATIONS_REAL_CONTROLLER_AND_OWNER",
+  "passed": 6,
+  "cases": [
+    "process exits before finish append: orphan not promoted, no second compute",
+    "process exits after finish append: restarted owner returns exact retained result",
+    "original duplicate dispatch prohibition preserved",
+    "local exact result works beyond original 100-entry snapshot",
+    "remote window observation reports actual legacy metadata only, missing history unresolved",
+    "actual command runner stdout recovered privately without exposing raw data in ledger"
+  ],
+  "real_http": false,
+  "production_modified": false,
+  "model_invoked": false,
+  "remote_owner_stub_only": true
+}
