@@ -49,3 +49,4 @@
 * [R43 — Historical readback presentation and MCP Apps text fallback (Dot)](2026-12-29-historical-readback-presentation-mcp-apps.md)
 * [R44 — Pinned Agents SDK response reference reuse (Dot)](2026-12-29-pinned-sdk-provider-reference-retrieval.md)
 * [R45 — Existing local-file owner retains agent output before delivery (Dot)](2026-12-29-local-owner-agent-output-recovery.md)
+* [R46 — Existing remote autonomous result owner and private retrieval (Dot)](2026-12-29-existing-remote-autonomous-result-owner.md)
