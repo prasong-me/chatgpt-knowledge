@@ -1,0 +1,791 @@
+{
+  "added": 7,
+  "added_paths": [
+    "iris_core_runtime/agent_attempt.py",
+    "iris_core_runtime/atomic_existing_job_result_r47.py",
+    "iris_core_runtime/dispatch_result.py",
+    "iris_core_runtime/local_agent_output.py",
+    "iris_core_runtime/read_job_history_r48.py",
+    "iris_core_runtime/read_remote_job_result_r46.py",
+    "web/lab/continuation-r36.html"
+  ],
+  "all_candidate_pins_match": true,
+  "base_commit": "69939a220c9f960d4cfad5a6a733187aa2aed813",
+  "candidate_files": 97,
+  "candidate_hashes": {
+    ".github/workflows/autonomous-worker.yml": {
+      "mode": "100644",
+      "sha256": "8ad8fec735c2d37ec8b9c880bd07fab11b64a4cd6a0df5aa504be2a2760eb3ab"
+    },
+    ".github/workflows/ci.yml": {
+      "mode": "100644",
+      "sha256": "51b0e3e3b24ae7c4a2a4dd4892d3b6ca6c0f3408bc05e6d895ba423fc017a97a"
+    },
+    ".github/workflows/intelligence-tests.yml": {
+      "mode": "100644",
+      "sha256": "d1ad3c44243521c6133978aba6408473036bcf94e4cc7624c20a9b48fcc209b5"
+    },
+    ".github/workflows/pages.yml": {
+      "mode": "100644",
+      "sha256": "1a419fae098dfe44657f21a69aad069c1853b1075c87ac5c4e29747eea090cf7"
+    },
+    ".gitignore": {
+      "mode": "100644",
+      "sha256": "94ed8000f9129b3516632206c9c2e59355f51659ddcf591a65a5a169e0d382a8"
+    },
+    ".vercelignore": {
+      "mode": "100644",
+      "sha256": "3153e06dc493dd7f7e813bac3b96a88f34949b9502a170a6453fe72ac8c72179"
+    },
+    "README.md": {
+      "mode": "100644",
+      "sha256": "3f6c7cc2fed962f140990495a4a8077aaf8c2533206183d851f82a60ff3db99d"
+    },
+    "continuity_kernel/__init__.py": {
+      "mode": "100644",
+      "sha256": "3cac0feba2e1a31d11d63ef0d3f52422c3b5452055e548706c22ebe31da5cd19"
+    },
+    "continuity_kernel/agent_events.py": {
+      "mode": "100644",
+      "sha256": "20f3dd8dd497258b611421dbeb829570d258127a58f003fe2bbb776f35147d87"
+    },
+    "continuity_kernel/api.py": {
+      "mode": "100644",
+      "sha256": "079d482dd50065610a6a3847ae8782e13e0e32c97ce007531cb7e96d7b96a399"
+    },
+    "continuity_kernel/contracts.py": {
+      "mode": "100644",
+      "sha256": "e896d145d62bd786b753120f2343e031f0dc0421aa27c76e922c6ce0f9da0e76"
+    },
+    "continuity_kernel/host.py": {
+      "mode": "100644",
+      "sha256": "3319d54c604efef9f809cd92334f3c5aa6c7163c7423dd3448a09ea163f26f08"
+    },
+    "continuity_kernel/layers/__init__.py": {
+      "mode": "100644",
+      "sha256": "001e70a3ad40035b56686e9a1eea62c3f1f31db63235cdba5e26f9f588a47753"
+    },
+    "continuity_kernel/layers/action.py": {
+      "mode": "100644",
+      "sha256": "4619d56328711efe3f7486d6e5092e7b70fea45a6ad58b1f32c78b3e980c75fc"
+    },
+    "continuity_kernel/layers/assurance.py": {
+      "mode": "100644",
+      "sha256": "b30514c0bf0586ee4507d9ffac0c6638e0a7d0eb7ed94fe2cd6c0bfbbbfa8bcd"
+    },
+    "continuity_kernel/layers/capability.py": {
+      "mode": "100644",
+      "sha256": "790098c1c978d66f16293adc2fb1849fb486320676afd61cdd6ddb6165730d7c"
+    },
+    "continuity_kernel/layers/context.py": {
+      "mode": "100644",
+      "sha256": "c1f221c804bd097885d75a23bd6913587d6603f6f846d21812a19a3ed0943cea"
+    },
+    "continuity_kernel/layers/continuity.py": {
+      "mode": "100644",
+      "sha256": "37e89829516526327ecc2f81b2b37ec606fe49fb002a680357eb2ecc9bd3a0f3"
+    },
+    "continuity_kernel/layers/delivery.py": {
+      "mode": "100644",
+      "sha256": "9f396fbad0cc5a563228104d3f86c9063c2f70bd1df0dbe68c1af8ab65b4c0a8"
+    },
+    "continuity_kernel/layers/direction.py": {
+      "mode": "100644",
+      "sha256": "be8ea8ebf1677e705e95affb007ca906721e62a5dca47b12c693adc1fc39f919"
+    },
+    "continuity_kernel/orchestrator.py": {
+      "mode": "100644",
+      "sha256": "560017da6c6dd99b6d1e269718ffa8e7d4d739e014f1e3e9a85f602074e5e4cb"
+    },
+    "continuity_kernel/runtime/actions_adapter.py": {
+      "mode": "100644",
+      "sha256": "d9729d53f7d7b26ce556a8a395ee099d24bd5071fbb45376d24ec3d6256f22c1"
+    },
+    "continuity_kernel/runtime/backend_bridge.py": {
+      "mode": "100644",
+      "sha256": "af11624a2212431281eb9912d8fe9fe2d3e6339b8cd69579f978b90ba20751c4"
+    },
+    "continuity_kernel/runtime/continuity-agent-runtime.sh": {
+      "mode": "100755",
+      "sha256": "97b5413bfa830854a28825186baf25f095bf086cd782dc1054367f3b3e4996db"
+    },
+    "continuity_kernel/state.py": {
+      "mode": "100644",
+      "sha256": "10d1a4e16e961492fea10a3ad452081fedae82987e95f726dc94923418d20f06"
+    },
+    "continuity_kernel/storage.py": {
+      "mode": "100644",
+      "sha256": "c8a701d505935017c8d489aea8371d723955eb7d0330606d73933bbc38956ed9"
+    },
+    "docs/CONTINUITY-AGENT-RUNTIME.md": {
+      "mode": "100644",
+      "sha256": "d53fe51659f18975d25de43832c124c34c29f8471f67aec7d5de32516222492b"
+    },
+    "docs/CONTINUITY-KERNEL-INTEGRATION.md": {
+      "mode": "100644",
+      "sha256": "ff5642c9405540e641f86598d9d5f00729a2ae2dc157d30eb90ea5951e270658"
+    },
+    "docs/PLATFORM-INTEGRATION-CHECKLIST.md": {
+      "mode": "100644",
+      "sha256": "e16d01f8f786323498a1e5b0bb0cff0556904d0a95ecfcfd48fb9a064cafda14"
+    },
+    "docs/audits/2026-12-17-oauth-token-lifetime-review.md": {
+      "mode": "100644",
+      "sha256": "49e4b4dcef1e345bed35f7c05467d3a8cbf99498e6f6065041e84616b19f1f50"
+    },
+    "docs/audits/2026-12-17-security-runtime-readback.md": {
+      "mode": "100644",
+      "sha256": "910ce6b5d03530572e9b8c6a65d70465612d6d367a3274976d71b1bfdada7425"
+    },
+    "docs/audits/2026-12-27-ck-durability-implementation.md": {
+      "mode": "100644",
+      "sha256": "55f236d79797e8445fb7071d661c8eb225d321cb8cd598da8c418fe88f0e0327"
+    },
+    "index.py": {
+      "mode": "100644",
+      "sha256": "24e9eb78b16a3210d3db24b569af4f38f685b696e47e381b80a56eaf07cefd70"
+    },
+    "iris_core_runtime/__init__.py": {
+      "mode": "100644",
+      "sha256": "dc068efc68422c4cb0f96d6ab47d7ec405e4e61b5f8b6cdd1133fcd15601dea3"
+    },
+    "iris_core_runtime/agent_attempt.py": {
+      "mode": "100644",
+      "sha256": "fdb6fe501c8a92b1497a1906b2bf1dc1dbf93565a18aec7fc465f8ab912ac3b9"
+    },
+    "iris_core_runtime/api.py": {
+      "mode": "100644",
+      "sha256": "870eb0f6c33a80a2f55ad5b77b5d5fa58dfa27ae2210d58cf25297627be299af"
+    },
+    "iris_core_runtime/atomic_existing_job_result_r47.py": {
+      "mode": "100644",
+      "sha256": "b17d8bfaeb452c8b582e665b6465feecd24bef0c009280b250aa2986301b9ee7"
+    },
+    "iris_core_runtime/autonomous.py": {
+      "mode": "100644",
+      "sha256": "27579dcce313c268db0ab2f4cb35f3f04a157c9e4296595b46b77883febddedd"
+    },
+    "iris_core_runtime/behavior.py": {
+      "mode": "100644",
+      "sha256": "f324a69ddddecfcd12a799df92e88fcf8c95b01cf1d31b08de3a8ea43d9e10a5"
+    },
+    "iris_core_runtime/controller.py": {
+      "mode": "100644",
+      "sha256": "b10519ef010ea1980b877587536d0f58e8d3f258a1f99e522ac248038cd9637d"
+    },
+    "iris_core_runtime/dispatch_result.py": {
+      "mode": "100644",
+      "sha256": "3cae85240e18229953ab5fc428649140811b61112fc3b4969f6a23ab60b77677"
+    },
+    "iris_core_runtime/errors.py": {
+      "mode": "100644",
+      "sha256": "facd00c00dfffdcce53ab965f179ff01f7ee03cf5fd12b5db5f9737dbfc9a896"
+    },
+    "iris_core_runtime/evidence.py": {
+      "mode": "100644",
+      "sha256": "9f8922c112f1385ae3e13fda25c71eee7d7cdbf0a3e8a160042325d7c9c7dcc9"
+    },
+    "iris_core_runtime/local_agent_output.py": {
+      "mode": "100644",
+      "sha256": "16a671a8e549db339d91d37cd729d366149be283a51a87c098107c9798091cf8"
+    },
+    "iris_core_runtime/news.py": {
+      "mode": "100644",
+      "sha256": "b17d58a688da2e9f717d60673b05f0f36efb2c6f1024a7b498b34a829c50ad26"
+    },
+    "iris_core_runtime/oauth.py": {
+      "mode": "100644",
+      "sha256": "ac231b1274f4b3b1144d268a96f24178d24176ae7bec253468ae4593940128fe"
+    },
+    "iris_core_runtime/openai_runtime.py": {
+      "mode": "100644",
+      "sha256": "87bef15ff618ff41c3c1d486cf19e04d155db7e83b2613609c0ae9f886c4a13e"
+    },
+    "iris_core_runtime/read_job_history_r48.py": {
+      "mode": "100644",
+      "sha256": "7d7f4c6b57e7c4fa4f3dc5d45c3187658d0aae427ad95ec11b697f35f024732e"
+    },
+    "iris_core_runtime/read_remote_job_result_r46.py": {
+      "mode": "100644",
+      "sha256": "ae369e476d4258e03ecad4bc92893d74873b8cff7c5034d1d194d4230329fead"
+    },
+    "iris_core_runtime/resume.py": {
+      "mode": "100644",
+      "sha256": "7db4ca057351bf335218afc9fcf6bfb3ca255476b5e3ef17bc968475c737ed6d"
+    },
+    "iris_core_runtime/routes.py": {
+      "mode": "100644",
+      "sha256": "bea296426a1edbe727764d15e24d77c575f6823a4de6e5e53240f2de95c71a15"
+    },
+    "iris_core_runtime/security.py": {
+      "mode": "100644",
+      "sha256": "e593c3c4dda1e19d6ddc316add752e39cca06aa4a4bb22da7ac5a925167248b2"
+    },
+    "iris_core_runtime/storage.py": {
+      "mode": "100644",
+      "sha256": "336cfd425e9286a6a909647ac87c282c80efc64e7c8632656377c2ed1cbaae9c"
+    },
+    "iris_core_runtime/supabase_http.py": {
+      "mode": "100644",
+      "sha256": "cf87e534b9ba5a3757e29d47a7361815113087530d0fbfb1c0999ae810b74d11"
+    },
+    "iris_core_runtime/tools.py": {
+      "mode": "100644",
+      "sha256": "67fa1e946b0cecb5f226ce8c2b40f5fed9b333c68c43251737d01d8e2189c6d6"
+    },
+    "render.yaml": {
+      "mode": "100644",
+      "sha256": "18ab702ed9dcce053e7d874e612a13ffc5358a15ae2a67a18e9b4fb5b958d83b"
+    },
+    "requirements.txt": {
+      "mode": "100644",
+      "sha256": "cb0a783e934af05d091a1b3d2868638ae97891c6610ef9bc93ac1505b7898e5b"
+    },
+    "supabase/functions/iris-autonomous-worker/index.ts": {
+      "mode": "100644",
+      "sha256": "005dd574e1e27763747174054d28a9df8e7da0b986f9adfc3a03dee578be48a6"
+    },
+    "supabase/functions/iris-runtime-gateway/index.ts": {
+      "mode": "100644",
+      "sha256": "0e7b1d8978cd4ce2e2c8598f0b03b59f697e43aff2b80668b90e1e2f57fc41a1"
+    },
+    "supabase/migrations/20261217103700_iris_autonomous_worker.sql": {
+      "mode": "100644",
+      "sha256": "2a2334bdadcfed2128aa973c406d59a42066778ff659ed7cb91a07155a4a10e1"
+    },
+    "supabase/migrations/20261217104100_iris_worker_lease_recovery.sql": {
+      "mode": "100644",
+      "sha256": "a686c0016a333be280fcb92a0bc7971c685b5c53b15ac9529535ba298a44521d"
+    },
+    "supabase/migrations/20261217104200_iris_worker_finish_rpc_compatibility.sql": {
+      "mode": "100644",
+      "sha256": "faccc0561d0ef86c01f8541c8c76f2bc11838bf24a4442f866c3c6dcbda49b29"
+    },
+    "supabase/migrations/20261217110000_iris_runtime_gateway_auth.sql": {
+      "mode": "100644",
+      "sha256": "be171a4cfc33d8a518eed953bd7018bcbb2a341059dee0b57170f19a6d225f62"
+    },
+    "supabase/migrations/20261227120000_ck_checkpoint_durability.sql": {
+      "mode": "100644",
+      "sha256": "08a959e17578af6d8bb48f8294c1ed66e7f7d5e9fe6b8d1bc03087d7eb62ab93"
+    },
+    "supabase/operations/iris_autonomous_worker_schedule.sql": {
+      "mode": "100644",
+      "sha256": "b1c12736a1b5b565f6633f3ae65cb9a881f11f59b3093fe67638b95f92905831"
+    },
+    "tests/conftest.py": {
+      "mode": "100644",
+      "sha256": "69a53b2cec0798614f29d4a59734838b11dffdac7ef2750c6c78166ca64c9492"
+    },
+    "tests/test_actions_adapter.py": {
+      "mode": "100644",
+      "sha256": "acaf3ac94f860155576ce434cba348fc1b69b5befbbc5bcfb3565979ddc42e45"
+    },
+    "tests/test_agent_event_runtime.py": {
+      "mode": "100644",
+      "sha256": "e763513ca37a8cab0ec99324cc77fdb7fa9bde3243b0f9b5a234d2a7847a7a31"
+    },
+    "tests/test_agent_shell_tool.py": {
+      "mode": "100644",
+      "sha256": "3acc9d3f73e10b043ca813417075b8a78680a5d36e98bab0452a710bee716c94"
+    },
+    "tests/test_api.py": {
+      "mode": "100644",
+      "sha256": "adbce1151f97043b2c37f6658496471100adf2a00afffcedb599a71587b232c6"
+    },
+    "tests/test_autonomous.py": {
+      "mode": "100644",
+      "sha256": "a5d6ea316d9f2f383914b7117e5aefc7415aa18af5ffd6d55bc145f9bd1eeb05"
+    },
+    "tests/test_backend_bridge.py": {
+      "mode": "100644",
+      "sha256": "1868a0e3b5db01791ed9e239632cd4e589e084295ed3d1250b1b608b557052fc"
+    },
+    "tests/test_continuity_kernel.py": {
+      "mode": "100644",
+      "sha256": "be90cdd3c5025d4b39ad1027b231b054fb93c1097d0d09d26f7032ad260308e1"
+    },
+    "tests/test_continuity_scope_isolation.py": {
+      "mode": "100644",
+      "sha256": "4d830fd756473fcb1682a1432fdd71ddee823c9b38943be50accfb954c993e36"
+    },
+    "tests/test_gateway_actions_auth.mjs": {
+      "mode": "100644",
+      "sha256": "f74efe01f4ae5ee7b394826cf8b35f36080cb616357f9643dc60508e766c36a9"
+    },
+    "tests/test_gateway_pagination.mjs": {
+      "mode": "100644",
+      "sha256": "b7b2ae45b5ba4fd96a8b68e6892d29a3855c92438b65dff88c5c5cd64c69fd3f"
+    },
+    "tests/test_intelligence.py": {
+      "mode": "100644",
+      "sha256": "fde750104b4ecba2cdee82acc9adf31c6259b3d54a117454fc1133e4d9242aab"
+    },
+    "tests/test_oauth.py": {
+      "mode": "100644",
+      "sha256": "970941a19d5bfd7abbb7d24d61f70c30ca16771c48828ee3ba0f5e646a6d4d62"
+    },
+    "tests/test_runtime.py": {
+      "mode": "100644",
+      "sha256": "0cc8d208338e870188a6d5ef821cb26db5e11f0a6dcfaaa3fb10d1e12e8e7f51"
+    },
+    "tests/test_shell_command_runner.py": {
+      "mode": "100644",
+      "sha256": "960b2b8a1884db6852d54b47c18713bf314ce8b06a0e07eeacd0f5e9412ada7a"
+    },
+    "tests/test_storage.py": {
+      "mode": "100644",
+      "sha256": "c64835888b8175f2f089314653a21ed6f9178cb9703abfeadd52a7603777b592"
+    },
+    "tests/test_supabase_http_storage.py": {
+      "mode": "100644",
+      "sha256": "af730213098de5c9fa38a056d8da9cc156d8665d04e6e190f524164c7757230b"
+    },
+    "tests/test_tools.py": {
+      "mode": "100644",
+      "sha256": "cf118427d5f4fc89b17f4c85636d8a7b49b01b1c42848c426fa65b15ff802adc"
+    },
+    "vercel.json": {
+      "mode": "100644",
+      "sha256": "ed07b31332f5e719011eab8bf67063d14340a2d2df1e7bb4759ce394208d75b3"
+    },
+    "web/README.md": {
+      "mode": "100644",
+      "sha256": "7ac97ee627a41929b8868a02eb356409944ee0c3c22160f5fa313d8791d576fa"
+    },
+    "web/app.js": {
+      "mode": "100644",
+      "sha256": "6aed5bee934253ce4b6a9b0b3d6029dbe3123367c8ec6b87231473475cd11734"
+    },
+    "web/command.css": {
+      "mode": "100644",
+      "sha256": "06cb723719ddbd306baf320c4cc08c80805c4497920d797de071b179caf6f253"
+    },
+    "web/command.html": {
+      "mode": "100644",
+      "sha256": "0ab9f6e44aa6a5c1eba78f2cb7f13a0df1f208b2890776fda6ee76ebc629052e"
+    },
+    "web/command.js": {
+      "mode": "100644",
+      "sha256": "62a7f659924a51ccd099f4427f71b94ceb25ee7460032a22bcadff9971dfab5d"
+    },
+    "web/guide.html": {
+      "mode": "100644",
+      "sha256": "1168c370e252a83b5397d1fa1b79cab060415a04f572b7e85b79e6ce8dca8bcb"
+    },
+    "web/index.html": {
+      "mode": "100644",
+      "sha256": "33765972598db9bb4b7248c101b2b68cbf062f4e74cd4e4f09b91fd68c947a79"
+    },
+    "web/iris-icon.svg": {
+      "mode": "100644",
+      "sha256": "712b74125c6e7430680530af7c5f93d5f6243f95d7ec86525741527758466e7e"
+    },
+    "web/lab/continuation-r36.html": {
+      "mode": "100644",
+      "sha256": "5a4e49a4da795d9249d40d6c8e695d89df3aee47148e637ab180eebfb9e723e4"
+    },
+    "web/manifest.webmanifest": {
+      "mode": "100644",
+      "sha256": "b02e905c773c82d84847f374bdd787bbd4e6a68e0d0c3d6868330cca8354ac8b"
+    },
+    "web/service-worker.js": {
+      "mode": "100644",
+      "sha256": "f80cc0faa9967a9359a03ffed562180c45b4727b9dc3a106e627d365801a8bcd"
+    },
+    "web/styles.css": {
+      "mode": "100644",
+      "sha256": "12be975b576d8f38fe12534da766db888943cac42c49a7afb4c428586e12d1dc"
+    },
+    "web/tools.json": {
+      "mode": "100644",
+      "sha256": "ad5c76fba4bff84aeb8b52dc56f2f3223800ce93c8769fd5f8caa7680df6735e"
+    }
+  },
+  "changed_paths": [
+    ".github/workflows/autonomous-worker.yml",
+    "continuity_kernel/agent_events.py",
+    "continuity_kernel/runtime/actions_adapter.py",
+    "iris_core_runtime/autonomous.py",
+    "iris_core_runtime/controller.py",
+    "iris_core_runtime/news.py",
+    "iris_core_runtime/openai_runtime.py",
+    "iris_core_runtime/routes.py",
+    "iris_core_runtime/security.py",
+    "iris_core_runtime/supabase_http.py",
+    "supabase/functions/iris-runtime-gateway/index.ts",
+    "web/index.html"
+  ],
+  "classification": "COMPLETE_PUBLIC_TRACKED_SOURCE_CANDIDATE_NOT_DEPLOYED",
+  "dependency_install": false,
+  "modified": 12,
+  "no_git_metadata_or_untracked_export": true,
+  "original_commit_unchanged": true,
+  "prior_tests_repeated": false,
+  "production_modified": false,
+  "source_files": 90,
+  "source_hashes": {
+    ".github/workflows/autonomous-worker.yml": {
+      "mode": "100644",
+      "sha256": "d78534a214cc8b9f59ccd088c2f4f2ab94d68ecb2ffa82bcd36046a3e6c4d86b"
+    },
+    ".github/workflows/ci.yml": {
+      "mode": "100644",
+      "sha256": "51b0e3e3b24ae7c4a2a4dd4892d3b6ca6c0f3408bc05e6d895ba423fc017a97a"
+    },
+    ".github/workflows/intelligence-tests.yml": {
+      "mode": "100644",
+      "sha256": "d1ad3c44243521c6133978aba6408473036bcf94e4cc7624c20a9b48fcc209b5"
+    },
+    ".github/workflows/pages.yml": {
+      "mode": "100644",
+      "sha256": "1a419fae098dfe44657f21a69aad069c1853b1075c87ac5c4e29747eea090cf7"
+    },
+    ".gitignore": {
+      "mode": "100644",
+      "sha256": "94ed8000f9129b3516632206c9c2e59355f51659ddcf591a65a5a169e0d382a8"
+    },
+    ".vercelignore": {
+      "mode": "100644",
+      "sha256": "3153e06dc493dd7f7e813bac3b96a88f34949b9502a170a6453fe72ac8c72179"
+    },
+    "README.md": {
+      "mode": "100644",
+      "sha256": "3f6c7cc2fed962f140990495a4a8077aaf8c2533206183d851f82a60ff3db99d"
+    },
+    "continuity_kernel/__init__.py": {
+      "mode": "100644",
+      "sha256": "3cac0feba2e1a31d11d63ef0d3f52422c3b5452055e548706c22ebe31da5cd19"
+    },
+    "continuity_kernel/agent_events.py": {
+      "mode": "100644",
+      "sha256": "097708dee668523b17cbc3252880c620404d7b6d2162b189d2041835d5463986"
+    },
+    "continuity_kernel/api.py": {
+      "mode": "100644",
+      "sha256": "079d482dd50065610a6a3847ae8782e13e0e32c97ce007531cb7e96d7b96a399"
+    },
+    "continuity_kernel/contracts.py": {
+      "mode": "100644",
+      "sha256": "e896d145d62bd786b753120f2343e031f0dc0421aa27c76e922c6ce0f9da0e76"
+    },
+    "continuity_kernel/host.py": {
+      "mode": "100644",
+      "sha256": "3319d54c604efef9f809cd92334f3c5aa6c7163c7423dd3448a09ea163f26f08"
+    },
+    "continuity_kernel/layers/__init__.py": {
+      "mode": "100644",
+      "sha256": "001e70a3ad40035b56686e9a1eea62c3f1f31db63235cdba5e26f9f588a47753"
+    },
+    "continuity_kernel/layers/action.py": {
+      "mode": "100644",
+      "sha256": "4619d56328711efe3f7486d6e5092e7b70fea45a6ad58b1f32c78b3e980c75fc"
+    },
+    "continuity_kernel/layers/assurance.py": {
+      "mode": "100644",
+      "sha256": "b30514c0bf0586ee4507d9ffac0c6638e0a7d0eb7ed94fe2cd6c0bfbbbfa8bcd"
+    },
+    "continuity_kernel/layers/capability.py": {
+      "mode": "100644",
+      "sha256": "790098c1c978d66f16293adc2fb1849fb486320676afd61cdd6ddb6165730d7c"
+    },
+    "continuity_kernel/layers/context.py": {
+      "mode": "100644",
+      "sha256": "c1f221c804bd097885d75a23bd6913587d6603f6f846d21812a19a3ed0943cea"
+    },
+    "continuity_kernel/layers/continuity.py": {
+      "mode": "100644",
+      "sha256": "37e89829516526327ecc2f81b2b37ec606fe49fb002a680357eb2ecc9bd3a0f3"
+    },
+    "continuity_kernel/layers/delivery.py": {
+      "mode": "100644",
+      "sha256": "9f396fbad0cc5a563228104d3f86c9063c2f70bd1df0dbe68c1af8ab65b4c0a8"
+    },
+    "continuity_kernel/layers/direction.py": {
+      "mode": "100644",
+      "sha256": "be8ea8ebf1677e705e95affb007ca906721e62a5dca47b12c693adc1fc39f919"
+    },
+    "continuity_kernel/orchestrator.py": {
+      "mode": "100644",
+      "sha256": "560017da6c6dd99b6d1e269718ffa8e7d4d739e014f1e3e9a85f602074e5e4cb"
+    },
+    "continuity_kernel/runtime/actions_adapter.py": {
+      "mode": "100644",
+      "sha256": "dfa091483388e5e0793c81863f538e3d14a783eb2d4e46dbb75a9a3b91f8b320"
+    },
+    "continuity_kernel/runtime/backend_bridge.py": {
+      "mode": "100644",
+      "sha256": "af11624a2212431281eb9912d8fe9fe2d3e6339b8cd69579f978b90ba20751c4"
+    },
+    "continuity_kernel/runtime/continuity-agent-runtime.sh": {
+      "mode": "100755",
+      "sha256": "97b5413bfa830854a28825186baf25f095bf086cd782dc1054367f3b3e4996db"
+    },
+    "continuity_kernel/state.py": {
+      "mode": "100644",
+      "sha256": "10d1a4e16e961492fea10a3ad452081fedae82987e95f726dc94923418d20f06"
+    },
+    "continuity_kernel/storage.py": {
+      "mode": "100644",
+      "sha256": "c8a701d505935017c8d489aea8371d723955eb7d0330606d73933bbc38956ed9"
+    },
+    "docs/CONTINUITY-AGENT-RUNTIME.md": {
+      "mode": "100644",
+      "sha256": "d53fe51659f18975d25de43832c124c34c29f8471f67aec7d5de32516222492b"
+    },
+    "docs/CONTINUITY-KERNEL-INTEGRATION.md": {
+      "mode": "100644",
+      "sha256": "ff5642c9405540e641f86598d9d5f00729a2ae2dc157d30eb90ea5951e270658"
+    },
+    "docs/PLATFORM-INTEGRATION-CHECKLIST.md": {
+      "mode": "100644",
+      "sha256": "e16d01f8f786323498a1e5b0bb0cff0556904d0a95ecfcfd48fb9a064cafda14"
+    },
+    "docs/audits/2026-12-17-oauth-token-lifetime-review.md": {
+      "mode": "100644",
+      "sha256": "49e4b4dcef1e345bed35f7c05467d3a8cbf99498e6f6065041e84616b19f1f50"
+    },
+    "docs/audits/2026-12-17-security-runtime-readback.md": {
+      "mode": "100644",
+      "sha256": "910ce6b5d03530572e9b8c6a65d70465612d6d367a3274976d71b1bfdada7425"
+    },
+    "docs/audits/2026-12-27-ck-durability-implementation.md": {
+      "mode": "100644",
+      "sha256": "55f236d79797e8445fb7071d661c8eb225d321cb8cd598da8c418fe88f0e0327"
+    },
+    "index.py": {
+      "mode": "100644",
+      "sha256": "24e9eb78b16a3210d3db24b569af4f38f685b696e47e381b80a56eaf07cefd70"
+    },
+    "iris_core_runtime/__init__.py": {
+      "mode": "100644",
+      "sha256": "dc068efc68422c4cb0f96d6ab47d7ec405e4e61b5f8b6cdd1133fcd15601dea3"
+    },
+    "iris_core_runtime/api.py": {
+      "mode": "100644",
+      "sha256": "870eb0f6c33a80a2f55ad5b77b5d5fa58dfa27ae2210d58cf25297627be299af"
+    },
+    "iris_core_runtime/autonomous.py": {
+      "mode": "100644",
+      "sha256": "9f851a80e20d867eef42492eb2e3448775c238bc61bd1d12fa8561819e27338f"
+    },
+    "iris_core_runtime/behavior.py": {
+      "mode": "100644",
+      "sha256": "f324a69ddddecfcd12a799df92e88fcf8c95b01cf1d31b08de3a8ea43d9e10a5"
+    },
+    "iris_core_runtime/controller.py": {
+      "mode": "100644",
+      "sha256": "e78921ef9a4edebcdbf5dd0f208a253f11dd053a841fde8d42cbbcb4c0b0c479"
+    },
+    "iris_core_runtime/errors.py": {
+      "mode": "100644",
+      "sha256": "facd00c00dfffdcce53ab965f179ff01f7ee03cf5fd12b5db5f9737dbfc9a896"
+    },
+    "iris_core_runtime/evidence.py": {
+      "mode": "100644",
+      "sha256": "9f8922c112f1385ae3e13fda25c71eee7d7cdbf0a3e8a160042325d7c9c7dcc9"
+    },
+    "iris_core_runtime/news.py": {
+      "mode": "100644",
+      "sha256": "4e111bd2be1ad3cf8ba06147720ef6b63bfc35447e13f2ca9a0a544f1d479d07"
+    },
+    "iris_core_runtime/oauth.py": {
+      "mode": "100644",
+      "sha256": "ac231b1274f4b3b1144d268a96f24178d24176ae7bec253468ae4593940128fe"
+    },
+    "iris_core_runtime/openai_runtime.py": {
+      "mode": "100644",
+      "sha256": "7aaf5e003e506c709dfe3d67d1cfb707d40a70a6ab0334aae8520aed0e3d957d"
+    },
+    "iris_core_runtime/resume.py": {
+      "mode": "100644",
+      "sha256": "7db4ca057351bf335218afc9fcf6bfb3ca255476b5e3ef17bc968475c737ed6d"
+    },
+    "iris_core_runtime/routes.py": {
+      "mode": "100644",
+      "sha256": "4e2c623853c0914d2ed0a589d404854804d835aaa3cafba47388d2f2116764c1"
+    },
+    "iris_core_runtime/security.py": {
+      "mode": "100644",
+      "sha256": "a7d2fe61dca392e7c649f1e077e2a1e51f2187b10128b973e6a17806903c1a29"
+    },
+    "iris_core_runtime/storage.py": {
+      "mode": "100644",
+      "sha256": "336cfd425e9286a6a909647ac87c282c80efc64e7c8632656377c2ed1cbaae9c"
+    },
+    "iris_core_runtime/supabase_http.py": {
+      "mode": "100644",
+      "sha256": "cda700d15b66ada25200d835e83d7bcc3dcb7fe234ed46e1319368476c3c8a3c"
+    },
+    "iris_core_runtime/tools.py": {
+      "mode": "100644",
+      "sha256": "67fa1e946b0cecb5f226ce8c2b40f5fed9b333c68c43251737d01d8e2189c6d6"
+    },
+    "render.yaml": {
+      "mode": "100644",
+      "sha256": "18ab702ed9dcce053e7d874e612a13ffc5358a15ae2a67a18e9b4fb5b958d83b"
+    },
+    "requirements.txt": {
+      "mode": "100644",
+      "sha256": "cb0a783e934af05d091a1b3d2868638ae97891c6610ef9bc93ac1505b7898e5b"
+    },
+    "supabase/functions/iris-autonomous-worker/index.ts": {
+      "mode": "100644",
+      "sha256": "005dd574e1e27763747174054d28a9df8e7da0b986f9adfc3a03dee578be48a6"
+    },
+    "supabase/functions/iris-runtime-gateway/index.ts": {
+      "mode": "100644",
+      "sha256": "8acef175ba717a5f8284fff879525a047a1c7063110d7f55805fbdd2652fce22"
+    },
+    "supabase/migrations/20261217103700_iris_autonomous_worker.sql": {
+      "mode": "100644",
+      "sha256": "2a2334bdadcfed2128aa973c406d59a42066778ff659ed7cb91a07155a4a10e1"
+    },
+    "supabase/migrations/20261217104100_iris_worker_lease_recovery.sql": {
+      "mode": "100644",
+      "sha256": "a686c0016a333be280fcb92a0bc7971c685b5c53b15ac9529535ba298a44521d"
+    },
+    "supabase/migrations/20261217104200_iris_worker_finish_rpc_compatibility.sql": {
+      "mode": "100644",
+      "sha256": "faccc0561d0ef86c01f8541c8c76f2bc11838bf24a4442f866c3c6dcbda49b29"
+    },
+    "supabase/migrations/20261217110000_iris_runtime_gateway_auth.sql": {
+      "mode": "100644",
+      "sha256": "be171a4cfc33d8a518eed953bd7018bcbb2a341059dee0b57170f19a6d225f62"
+    },
+    "supabase/migrations/20261227120000_ck_checkpoint_durability.sql": {
+      "mode": "100644",
+      "sha256": "08a959e17578af6d8bb48f8294c1ed66e7f7d5e9fe6b8d1bc03087d7eb62ab93"
+    },
+    "supabase/operations/iris_autonomous_worker_schedule.sql": {
+      "mode": "100644",
+      "sha256": "b1c12736a1b5b565f6633f3ae65cb9a881f11f59b3093fe67638b95f92905831"
+    },
+    "tests/conftest.py": {
+      "mode": "100644",
+      "sha256": "69a53b2cec0798614f29d4a59734838b11dffdac7ef2750c6c78166ca64c9492"
+    },
+    "tests/test_actions_adapter.py": {
+      "mode": "100644",
+      "sha256": "acaf3ac94f860155576ce434cba348fc1b69b5befbbc5bcfb3565979ddc42e45"
+    },
+    "tests/test_agent_event_runtime.py": {
+      "mode": "100644",
+      "sha256": "e763513ca37a8cab0ec99324cc77fdb7fa9bde3243b0f9b5a234d2a7847a7a31"
+    },
+    "tests/test_agent_shell_tool.py": {
+      "mode": "100644",
+      "sha256": "3acc9d3f73e10b043ca813417075b8a78680a5d36e98bab0452a710bee716c94"
+    },
+    "tests/test_api.py": {
+      "mode": "100644",
+      "sha256": "adbce1151f97043b2c37f6658496471100adf2a00afffcedb599a71587b232c6"
+    },
+    "tests/test_autonomous.py": {
+      "mode": "100644",
+      "sha256": "a5d6ea316d9f2f383914b7117e5aefc7415aa18af5ffd6d55bc145f9bd1eeb05"
+    },
+    "tests/test_backend_bridge.py": {
+      "mode": "100644",
+      "sha256": "1868a0e3b5db01791ed9e239632cd4e589e084295ed3d1250b1b608b557052fc"
+    },
+    "tests/test_continuity_kernel.py": {
+      "mode": "100644",
+      "sha256": "be90cdd3c5025d4b39ad1027b231b054fb93c1097d0d09d26f7032ad260308e1"
+    },
+    "tests/test_continuity_scope_isolation.py": {
+      "mode": "100644",
+      "sha256": "4d830fd756473fcb1682a1432fdd71ddee823c9b38943be50accfb954c993e36"
+    },
+    "tests/test_gateway_actions_auth.mjs": {
+      "mode": "100644",
+      "sha256": "f74efe01f4ae5ee7b394826cf8b35f36080cb616357f9643dc60508e766c36a9"
+    },
+    "tests/test_gateway_pagination.mjs": {
+      "mode": "100644",
+      "sha256": "b7b2ae45b5ba4fd96a8b68e6892d29a3855c92438b65dff88c5c5cd64c69fd3f"
+    },
+    "tests/test_intelligence.py": {
+      "mode": "100644",
+      "sha256": "fde750104b4ecba2cdee82acc9adf31c6259b3d54a117454fc1133e4d9242aab"
+    },
+    "tests/test_oauth.py": {
+      "mode": "100644",
+      "sha256": "970941a19d5bfd7abbb7d24d61f70c30ca16771c48828ee3ba0f5e646a6d4d62"
+    },
+    "tests/test_runtime.py": {
+      "mode": "100644",
+      "sha256": "0cc8d208338e870188a6d5ef821cb26db5e11f0a6dcfaaa3fb10d1e12e8e7f51"
+    },
+    "tests/test_shell_command_runner.py": {
+      "mode": "100644",
+      "sha256": "960b2b8a1884db6852d54b47c18713bf314ce8b06a0e07eeacd0f5e9412ada7a"
+    },
+    "tests/test_storage.py": {
+      "mode": "100644",
+      "sha256": "c64835888b8175f2f089314653a21ed6f9178cb9703abfeadd52a7603777b592"
+    },
+    "tests/test_supabase_http_storage.py": {
+      "mode": "100644",
+      "sha256": "af730213098de5c9fa38a056d8da9cc156d8665d04e6e190f524164c7757230b"
+    },
+    "tests/test_tools.py": {
+      "mode": "100644",
+      "sha256": "cf118427d5f4fc89b17f4c85636d8a7b49b01b1c42848c426fa65b15ff802adc"
+    },
+    "vercel.json": {
+      "mode": "100644",
+      "sha256": "ed07b31332f5e719011eab8bf67063d14340a2d2df1e7bb4759ce394208d75b3"
+    },
+    "web/README.md": {
+      "mode": "100644",
+      "sha256": "7ac97ee627a41929b8868a02eb356409944ee0c3c22160f5fa313d8791d576fa"
+    },
+    "web/app.js": {
+      "mode": "100644",
+      "sha256": "6aed5bee934253ce4b6a9b0b3d6029dbe3123367c8ec6b87231473475cd11734"
+    },
+    "web/command.css": {
+      "mode": "100644",
+      "sha256": "06cb723719ddbd306baf320c4cc08c80805c4497920d797de071b179caf6f253"
+    },
+    "web/command.html": {
+      "mode": "100644",
+      "sha256": "0ab9f6e44aa6a5c1eba78f2cb7f13a0df1f208b2890776fda6ee76ebc629052e"
+    },
+    "web/command.js": {
+      "mode": "100644",
+      "sha256": "62a7f659924a51ccd099f4427f71b94ceb25ee7460032a22bcadff9971dfab5d"
+    },
+    "web/guide.html": {
+      "mode": "100644",
+      "sha256": "1168c370e252a83b5397d1fa1b79cab060415a04f572b7e85b79e6ce8dca8bcb"
+    },
+    "web/index.html": {
+      "mode": "100644",
+      "sha256": "4713cdfb5d5bd23e10ac015abc3b8202eb1713edb946bc7e285d75c47fee260e"
+    },
+    "web/iris-icon.svg": {
+      "mode": "100644",
+      "sha256": "712b74125c6e7430680530af7c5f93d5f6243f95d7ec86525741527758466e7e"
+    },
+    "web/manifest.webmanifest": {
+      "mode": "100644",
+      "sha256": "b02e905c773c82d84847f374bdd787bbd4e6a68e0d0c3d6868330cca8354ac8b"
+    },
+    "web/service-worker.js": {
+      "mode": "100644",
+      "sha256": "f80cc0faa9967a9359a03ffed562180c45b4727b9dc3a106e627d365801a8bcd"
+    },
+    "web/styles.css": {
+      "mode": "100644",
+      "sha256": "12be975b576d8f38fe12534da766db888943cac42c49a7afb4c428586e12d1dc"
+    },
+    "web/tools.json": {
+      "mode": "100644",
+      "sha256": "ad5c76fba4bff84aeb8b52dc56f2f3223800ce93c8769fd5f8caa7680df6735e"
+    }
+  },
+  "unchanged": 78,
+  "workflow_dispatched": false
+}
