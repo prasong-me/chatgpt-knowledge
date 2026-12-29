@@ -1,0 +1,285 @@
+diff --git a/web/app.js b/web/app.js
+index eb21b1c..8100a79 100644
+--- a/web/app.js
++++ b/web/app.js
+@@ -48,32 +48,69 @@ async function checkHealth() {
+     button.disabled = false;
+   }
+ }
++const dispatchBindings = new Map();
++function newEvidenceId() {
++  return "web-" + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
++}
++function describeDispatch(body) {
++  if (body.recovery?.cause === "ROUTE_ACKNOWLEDGED_OUTPUT_UNAVAILABLE")
++    return ["Route acknowledged; output unavailable. Recover the existing result before retrying.", "warning"];
++  if (body.success === true) {
++    if (body.prior_effect_unresolved === true)
++      return ["Selected route returned successfully, but a prior effect remains unresolved.", "warning"];
++    if (body.prior_effect_unresolved !== false)
++      return ["Route reported success; prior effects were not reported by this runtime.", "warning"];
++    if (body.output_retention?.status !== "RETAINED_LOCAL")
++      return ["Route reported success; output retention: " + (body.output_retention?.status || "not reported") + ".", "warning"];
++    return ["Route reported success; local output retained. Selected route: " + (body.selected_route || "none") + ".", "success"];
++  }
++  if (body.status === "recovery_pending" || body.success === false)
++    return ["No route reported success. Recover or reconcile existing effects before retrying.", "warning"];
++  return ["Runtime returned no recognized dispatch outcome.", "warning"];
++}
+ async function dispatch() {
+   const button = $("dispatch-run");
++  if (button.disabled) return;
+   button.disabled = true;
+   showFeedback("dispatch-feedback", "Validating request and submitting POST /run …");
++  let request, submitted = false, httpStatus;
+   try {
+     const base = apiBase();
+     const token = tokenInput.value.trim();
+     if (!token) throw new Error("Enter the Bearer token before dispatch.");
+-    const payload = JSON.parse($("request-body").value);
+-    if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("Request body must be a JSON object.");
+-    payload.scope_id = (scopeInput && scopeInput.value.trim()) || "default";
+-    payload.evidence_id = "web-" + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+-    $("request-body").value = JSON.stringify(payload, null, 2);
++    const input = JSON.parse($("request-body").value);
++    if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Request body must be a JSON object.");
++    if (Object.keys(input).some(key => !["scope_id", "evidence_id", "payload"].includes(key)))
++      throw new Error("The API accepts scope_id, evidence_id and payload; routes are configured on the runtime.");
++    if (!input.payload || typeof input.payload !== "object" || Array.isArray(input.payload)) throw new Error("payload must be a JSON object.");
++    if (input.evidence_id != null && typeof input.evidence_id !== "string") throw new Error("evidence_id must be a string.");
++    request = {scope_id: (scopeInput && scopeInput.value.trim()) || "default",
++      evidence_id: input.evidence_id?.trim() || newEvidenceId(), payload: input.payload};
++    const binding = JSON.stringify([base,request.scope_id,request.payload]);
++    if (dispatchBindings.has(request.evidence_id) && dispatchBindings.get(request.evidence_id) !== binding)
++      throw new Error("This evidence ID is associated with different work in this page. Restore the original request or clear evidence_id for new work.");
++    dispatchBindings.set(request.evidence_id,binding);
++    $("request-body").value = JSON.stringify(request, null, 2);
++    submitted = true;
+     const response = await fetch(base + "/run", {
+       method: "POST",
+       headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json", "Accept": "application/json" },
+-      body: JSON.stringify(payload)
++      body: JSON.stringify(request)
+     });
+-    const body = await response.json().catch(() => ({ detail: "The API returned a non-JSON response." }));
+-    showResponse({ http_status: response.status, endpoint: "/run", response: body });
+-    if (!response.ok) throw new Error("HTTP " + response.status + ": " + (body.detail || response.statusText));
+-    showFeedback("dispatch-feedback", body.success ? "Dispatch completed successfully. Selected route: " + (body.selected_route || "none") + "." : "Dispatch completed, but no route reported success. Review the response and evidence ledger.", body.success ? "success" : "error");
++    httpStatus = response.status;
++    const body = await response.json();
++    showResponse({http_status: httpStatus, endpoint: "/run", scope_id: request.scope_id, evidence_id: request.evidence_id, response: body});
++    if (!response.ok) {
++      showFeedback("dispatch-feedback", "HTTP " + httpStatus + ". Effect not established by this response; evidence ID preserved.", "warning");
++      return;
++    }
++    const [description, kind] = describeDispatch(body || {});
++    showFeedback("dispatch-feedback", description + " Evidence ID: " + request.evidence_id, kind);
+   } catch (error) {
+-    showFeedback("dispatch-feedback", error.message, "error");
+-    if (error instanceof SyntaxError) showResponse({ status: "invalid_json", error: error.message });
+-    else if (!responseOutput.textContent.includes("http_status")) showResponse({ status: "dispatch_failed", error: error.message });
++    const status = submitted ? "dispatch_outcome_unknown" : "request_not_submitted";
++    const ids = submitted ? {scope_id: request.scope_id, evidence_id: request.evidence_id} : {};
++    showResponse({status, ...ids, ...(httpStatus === undefined ? {} : {http_status: httpStatus}), error: error.message});
++    showFeedback("dispatch-feedback", submitted ? "Outcome unknown. Read existing scope state; evidence ID preserved: " + request.evidence_id : error.message, submitted ? "warning" : "error");
+   } finally {
+     button.disabled = false;
+   }
+diff --git a/web/command.css b/web/command.css
+index 9f26acb..bae3c9d 100644
+--- a/web/command.css
++++ b/web/command.css
+@@ -1 +1,2 @@
+-:root{color-scheme:dark;--bg:#0b1020;--panel:#121d31;--line:#283954;--text:#edf3ff;--muted:#9aabc4;--cyan:#6ce5dc;--green:#72e0ac;--red:#ff858f;--amber:#f5c66b}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% -10%,#1c2d4b 0,transparent 42%),var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.app{width:min(760px,100%);margin:auto;padding:env(safe-area-inset-top) 18px calc(30px + env(safe-area-inset-bottom))}.top{height:76px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:11px;color:var(--text);text-decoration:none;min-width:0}.mark{width:40px;height:40px;flex:0 0 40px;border-radius:12px;background:linear-gradient(145deg,#6ce5dc,#829bff);display:grid;place-items:center;color:#081426;font-size:23px;font-weight:800}.brand b{display:block;font-size:18px;letter-spacing:2px}.brand small{display:block;color:var(--muted);font:10px ui-monospace,monospace;letter-spacing:1.5px;margin-top:3px}.secure,.tag{border:1px solid #31545c;border-radius:5px;padding:7px 9px;color:var(--cyan);font:10px ui-monospace,monospace;letter-spacing:1px}.intro{padding:34px 2px 20px}.eyebrow{color:#7890b4;font:10px ui-monospace,monospace;letter-spacing:1.8px}.intro h1{font-size:32px;margin:10px 0}.sub{color:var(--muted);line-height:1.6;margin:0 0 20px}.health{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:12px}.dot{width:8px;height:8px;border-radius:50%;background:var(--amber)}.health button,.copy{margin-left:auto;background:transparent;color:var(--cyan);border:1px solid var(--line);border-radius:7px;padding:8px 10px;font-size:11px;min-height:40px}.panel{background:linear-gradient(145deg,#121d31,#101829);border:1px solid var(--line);border-radius:13px;padding:20px;margin:14px 0;box-shadow:0 14px 40px #0002}.panel-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}.panel-title h2{font-size:18px;margin:6px 0 0}.connect label{display:block;color:#dce6f7;font-size:12px;font-weight:600;margin:14px 0}.connect input,textarea{display:block;width:100%;margin-top:7px;padding:13px;border:1px solid #2a3a56;border-radius:8px;background:#0a1323;color:var(--text);font:16px ui-monospace,monospace;outline:none;max-width:100%}.connect input:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #6ce5dc1c}.hint{font-size:11px;color:#8293ae;line-height:1.6;margin:12px 0 0}.quick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:17px}.quick button{background:#1b2c45;border:1px solid #354b6a;color:#dceaff;border-radius:20px;padding:9px 13px;font-size:12px;min-height:44px}.command-label{display:block;font-size:12px;font-weight:600;margin-bottom:8px}textarea{resize:vertical;min-height:120px;line-height:1.55}.send{width:100%;margin-top:12px;padding:15px;border:0;border-radius:8px;background:linear-gradient(100deg,#65ded5,#8ca0ff);color:#081426;font-weight:800;font-size:14px;min-height:50px}.send span{float:right}.send:disabled{opacity:.55}.message{color:var(--muted);font-size:12px;margin-bottom:12px}.message.error{color:var(--red)}.message.success{color:var(--green)}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;border:1px solid #24334d;border-radius:8px;padding:15px;min-height:110px;max-height:55vh;overflow:auto;color:#a9d9d2;font:11px/1.65 ui-monospace,monospace;margin:0}footer{text-align:center;color:#60738f;font:9px ui-monospace,monospace;letter-spacing:1px;padding:20px 0}@media(max-width:380px){.app{padding-left:12px;padding-right:12px}.top>div>span.secure{display:none}.top #install{font-size:9px;padding:7px 8px}.brand{gap:8px}.brand small{font-size:9px}}@media(min-width:700px){.app{padding-left:26px;padding-right:26px}.panel{padding:24px}.intro h1{font-size:38px}}
+\ No newline at end of file
++:root{color-scheme:dark;--bg:#0b1020;--panel:#121d31;--line:#283954;--text:#edf3ff;--muted:#9aabc4;--cyan:#6ce5dc;--green:#72e0ac;--red:#ff858f;--amber:#f5c66b}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% -10%,#1c2d4b 0,transparent 42%),var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.app{width:min(760px,100%);margin:auto;padding:env(safe-area-inset-top) 18px calc(30px + env(safe-area-inset-bottom))}.top{height:76px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:11px;color:var(--text);text-decoration:none;min-width:0}.mark{width:40px;height:40px;flex:0 0 40px;border-radius:12px;background:linear-gradient(145deg,#6ce5dc,#829bff);display:grid;place-items:center;color:#081426;font-size:23px;font-weight:800}.brand b{display:block;font-size:18px;letter-spacing:2px}.brand small{display:block;color:var(--muted);font:10px ui-monospace,monospace;letter-spacing:1.5px;margin-top:3px}.secure,.tag{border:1px solid #31545c;border-radius:5px;padding:7px 9px;color:var(--cyan);font:10px ui-monospace,monospace;letter-spacing:1px}.intro{padding:34px 2px 20px}.eyebrow{color:#7890b4;font:10px ui-monospace,monospace;letter-spacing:1.8px}.intro h1{font-size:32px;margin:10px 0}.sub{color:var(--muted);line-height:1.6;margin:0 0 20px}.health{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:12px}.dot{width:8px;height:8px;border-radius:50%;background:var(--amber)}.health button,.copy{margin-left:auto;background:transparent;color:var(--cyan);border:1px solid var(--line);border-radius:7px;padding:8px 10px;font-size:11px;min-height:40px}.panel{background:linear-gradient(145deg,#121d31,#101829);border:1px solid var(--line);border-radius:13px;padding:20px;margin:14px 0;box-shadow:0 14px 40px #0002}.panel-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}.panel-title h2{font-size:18px;margin:6px 0 0}.connect label{display:block;color:#dce6f7;font-size:12px;font-weight:600;margin:14px 0}.connect input,textarea{display:block;width:100%;margin-top:7px;padding:13px;border:1px solid #2a3a56;border-radius:8px;background:#0a1323;color:var(--text);font:16px ui-monospace,monospace;outline:none;max-width:100%}.connect input:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #6ce5dc1c}.hint{font-size:11px;color:#8293ae;line-height:1.6;margin:12px 0 0}.quick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:17px}.quick button{background:#1b2c45;border:1px solid #354b6a;color:#dceaff;border-radius:20px;padding:9px 13px;font-size:12px;min-height:44px}.command-label{display:block;font-size:12px;font-weight:600;margin-bottom:8px}textarea{resize:vertical;min-height:120px;line-height:1.55}.send{width:100%;margin-top:12px;padding:15px;border:0;border-radius:8px;background:linear-gradient(100deg,#65ded5,#8ca0ff);color:#081426;font-weight:800;font-size:14px;min-height:50px}.send span{float:right}.send:disabled{opacity:.55}.message{color:var(--muted);font-size:12px;margin-bottom:12px}.message.error{color:var(--red)}.message.success{color:var(--green)}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;border:1px solid #24334d;border-radius:8px;padding:15px;min-height:110px;max-height:55vh;overflow:auto;color:#a9d9d2;font:11px/1.65 ui-monospace,monospace;margin:0}footer{text-align:center;color:#60738f;font:9px ui-monospace,monospace;letter-spacing:1px;padding:20px 0}@media(max-width:380px){.app{padding-left:12px;padding-right:12px}.top>div>span.secure{display:none}.top #install{font-size:9px;padding:7px 8px}.brand{gap:8px}.brand small{font-size:9px}}@media(min-width:700px){.app{padding-left:26px;padding-right:26px}.panel{padding:24px}.intro h1{font-size:38px}}
++.message.warning{color:var(--amber)}
+diff --git a/web/command.html b/web/command.html
+index 3d32d6f..c544635 100644
+--- a/web/command.html
++++ b/web/command.html
+@@ -59,6 +59,8 @@
+       <label class="command-label" for="command">พิมพ์สิ่งที่ต้องการให้ IRIS ทำ</label>
+       <textarea id="command" rows="4" placeholder="เช่น ตรวจหลักฐานล่าสุดของ scope default หรือสั่งให้ agent ตรวจ configuration-web"></textarea>
+       <button id="send" class="send" type="button">ส่งคำสั่ง <span>→</span></button>
++      <button id="new-work" class="copy" type="button">เริ่มงานใหม่ด้วยคำสั่งนี้</button>
++      <p class="hint">ในหน้านี้ การส่งข้อความเดิมใน scope เดิมใช้ Evidence ID เดิม แม้ผลตอบกลับหาย ดูหลักฐานก่อนส่งซ้ำ หากต้องการเริ่มงานใหม่จริงให้กดปุ่มเริ่มงานใหม่ก่อนส่ง ID อยู่ในหน่วยความจำของหน้านี้เท่านั้น</p>
+       <p class="hint">คำสั่งตรวจสถานะ/หลักฐาน/เครื่องมือทำงานแบบอ่านอย่างเดียว ส่วนคำสั่งอื่นจะส่งให้ route ที่ตั้งค่าไว้ฝั่ง Runtime เท่านั้น หากยังไม่ได้ตั้งค่า route ระบบจะปฏิเสธโดยไม่รันงาน</p>
+     </section>
+     <section class="panel output">
+diff --git a/web/command.js b/web/command.js
+index b237a6f..a39acea 100644
+--- a/web/command.js
++++ b/web/command.js
+@@ -1,15 +1,15 @@
+ const $=id=>document.getElementById(id);
+ const api=$("api"),token=$("token"),scope=$("scope"),command=$("command"),result=$("result"),message=$("message");
+ let deferredInstallPrompt=null,refreshToken=null,accessToken=null;
+-function base(){const raw=api.value.trim().replace(/\\/+$/,"");const u=new URL(raw);if(u.protocol!=="https:")throw new Error("Runtime URL ต้องเป็น HTTPS");return raw}
+-function b64url(bytes){let s="";for(const b of new Uint8Array(bytes))s+=String.fromCharCode(b);return btoa(s).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"")}
++function base(){const raw=api.value.trim().replace(/\/+$/,"");const u=new URL(raw);if(u.protocol!=="https:")throw new Error("Runtime URL ต้องเป็น HTTPS");return raw}
++function b64url(bytes){let s="";for(const b of new Uint8Array(bytes))s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+ function randomText(n=32){const b=new Uint8Array(n);crypto.getRandomValues(b);return b64url(b)}
+ function show(data){result.textContent=JSON.stringify(data,null,2)}
+ function feedback(text,kind=""){message.textContent=text;message.className="message "+kind}
+ function setAuth(text){$("auth-status").textContent=text}
+-async function formPost(path,fields){
++async function formPost(path,fields,endpoint=base()){
+  const body=new URLSearchParams(fields);
+- const res=await fetch(base()+path,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded","Accept":"application/json"},body});
++ const res=await fetch(endpoint+path,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded","Accept":"application/json"},body});
+  const data=await res.json().catch(()=>({detail:"Runtime returned a non-JSON response"}));
+  if(!res.ok)throw new Error("HTTP "+res.status+": "+(data.detail||res.statusText));
+  return data;
+@@ -47,19 +47,18 @@ async function handleOAuthCallback(){
+  }catch(e){feedback(e.message,"error");setAuth("เชื่อมต่อไม่สำเร็จ")}
+  finally{["iris_pkce_verifier","iris_oauth_state","iris_oauth_client"].forEach(k=>sessionStorage.removeItem(k));history.replaceState({},"",location.pathname)}
+ }
+-async function request(path,body,retried=false){
++async function request(path,body,retried=false,endpoint=base()){
+  const key=accessToken||token.value.trim();if(!key)throw new Error("กดเชื่อมต่อบัญชี IRIS ผ่าน OAuth ก่อน");
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+  try{
+-  const res=await fetch(base()+path,{method:body?"POST":"GET",signal:controller.signal,headers:{"Authorization":"Bearer "+key,"Accept":"application/json",...(body?{"Content-Type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})});
+-  const data=await res.json().catch(()=>({detail:"Runtime returned a non-JSON response"}));
++  const res=await fetch(endpoint+path,{method:body?"POST":"GET",signal:controller.signal,headers:{"Authorization":"Bearer "+key,"Accept":"application/json",...(body?{"Content-Type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})});
+   if(res.status===401&&!retried&&refreshToken){
+-   const refreshed=await formPost("/oauth/token",{grant_type:"refresh_token",refresh_token:refreshToken});
++   const refreshed=await formPost("/oauth/token",{grant_type:"refresh_token",refresh_token:refreshToken},endpoint);
+    accessToken=refreshed.access_token;refreshToken=refreshed.refresh_token;token.value=accessToken;
+-   return await request(path,body,true);
++   return await request(path,body,true,endpoint);
+   }
+-  if(!res.ok)throw new Error("HTTP "+res.status+": "+(data.detail||res.statusText));
+-  return {http_status:res.status,response:data};
++  const data=await res.json();
++  return {http_status:res.status,response:data,ok:res.ok};
+  }catch(e){if(e.name==="AbortError")throw new Error("Runtime ใช้เวลาตอบสนองเกิน 30 วินาที");throw e}
+  finally{clearTimeout(timer)}
+ }
+@@ -73,16 +72,59 @@ async function health(){
+  }catch(e){$("health").textContent="เชื่อมต่อไม่สำเร็จ";$("dot").style.background="var(--red)";feedback(e.message,"error");show({status:"health_check_failed",error:e.message})}
+  finally{b.disabled=false}
+ }
++const commandIdentities=new Map();
++function commandBinding(endpoint,text){return JSON.stringify([endpoint,scope.value.trim()||"default",text])}
++function newWork(){
++ if($("send").disabled)return;
++ try{
++  const text=command.value.trim();
++  if(!text){feedback("พิมพ์คำสั่งก่อนเริ่มงานใหม่","error");return}
++  commandIdentities.delete(commandBinding(base(),text));
++  feedback("พร้อมเริ่มงานใหม่เมื่อกดส่ง (ไม่ได้ลบผลเดิม)");
++ }catch(e){feedback(e.message,"error")}
++}
++function dispatchFeedback(body){
++ if(body.recovery?.cause==="ROUTE_ACKNOWLEDGED_OUTPUT_UNAVAILABLE")
++  return ["Route รับคำสั่งแล้ว แต่ยังไม่มีผลส่งกลับ ให้อ่านผลเดิมก่อนส่งซ้ำ","warning"];
++ if(body.success===true){
++  if(body.prior_effect_unresolved===true)return ["Route ล่าสุดรายงานสำเร็จ แต่ผลกระทบจากครั้งก่อนยังไม่ยืนยัน","warning"];
++  if(body.prior_effect_unresolved!==false)return ["Route รายงานสำเร็จ แต่ระบบรุ่นนี้ไม่รายงานผลกระทบก่อนหน้า","warning"];
++  if(body.output_retention?.status!=="RETAINED_LOCAL")return ["Route รายงานสำเร็จ แต่สถานะเก็บผล: "+(body.output_retention?.status||"ไม่ระบุ"),"warning"];
++  return ["Route รายงานสำเร็จ และเก็บผลในพื้นที่เดิมแล้ว","success"];
++ }
++ return ["ยังไม่มี route รายงานสำเร็จ ให้ใช้หลักฐานเดิมเพื่อกู้ผล","warning"];
++}
+ async function send(){
+- const b=$("send"),text=command.value.trim();if(!text){feedback("พิมพ์คำสั่งก่อนส่ง","error");return}
+- b.disabled=true;feedback("กำลังส่งคำสั่งและรอผลจาก Runtime…");
++ const b=$("send"),text=command.value.trim();if(b.disabled)return;
++ if(!text){feedback("พิมพ์คำสั่งก่อนส่ง","error");return}
++ b.disabled=true;$("new-work").disabled=true;feedback("กำลังส่งคำสั่งและรอผลจาก Runtime…");
++ let body,submitted=false;
+  try{
+-  const r=await request("/command",{scope_id:scope.value.trim()||"default",command:text});
+-  show(r);const mode=r.response.mode;
+-  feedback(mode==="dispatch"?(r.response.success?"คำสั่งทำงานสำเร็จ":"คำสั่งถูกประมวลผล แต่ route ไม่รายงานความสำเร็จ"):"Runtime ส่งผลกลับแล้ว","success");
+- }catch(e){feedback(e.message,"error");show({status:"BLOCKED",error:e.message})}
+- finally{b.disabled=false}
++  const endpoint=base();
++  if(!(accessToken||token.value.trim()))throw new Error("กดเชื่อมต่อบัญชี IRIS ผ่าน OAuth ก่อน");
++  const binding=commandBinding(endpoint,text);
++  if(!commandIdentities.has(binding))commandIdentities.set(binding,"console-"+randomText(18));
++  body={scope_id:scope.value.trim()||"default",command:text,evidence_id:commandIdentities.get(binding)};
++  submitted=true;
++  const r=await request("/command",body,false,endpoint);
++  show({http_status:r.http_status,scope_id:body.scope_id,evidence_id:body.evidence_id,response:r.response});
++  if(!r.ok){feedback("HTTP "+r.http_status+" ยังยืนยันผลไม่ได้ · Evidence ID: "+body.evidence_id,"warning");return}
++  const mode=r.response?.mode;
++  if(mode==="dispatch"){
++   const [label,kind]=dispatchFeedback(r.response);
++   feedback(label+" · Evidence ID: "+body.evidence_id,kind);
++  }else if(["help","health","tools","evidence"].includes(mode)){
++   feedback("Runtime ส่งข้อมูลกลับแล้ว","success");
++  }else{
++   feedback("Runtime ไม่ได้ระบุผลการทำงาน · Evidence ID: "+body.evidence_id,"warning");
++  }
++ }catch(e){
++  feedback(submitted?"ยังไม่ทราบผล อ่านสถานะเดิมก่อนส่งซ้ำ · Evidence ID: "+body.evidence_id:e.message,submitted?"warning":"error");
++  show({status:submitted?"command_outcome_unknown":"request_not_submitted",...(submitted?{scope_id:body.scope_id,evidence_id:body.evidence_id}:{}),error:e.message});
++ }
++ finally{b.disabled=false;$("new-work").disabled=false}
+ }
++$("new-work").addEventListener("click",newWork);
+ $("authorize").addEventListener("click",authorize);$("send").addEventListener("click",send);$("check").addEventListener("click",health);
+ command.addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();send()}});
+ document.querySelectorAll("[data-command]").forEach(b=>b.addEventListener("click",()=>{command.value=b.dataset.command;command.focus()}));
+diff --git a/web/index.html b/web/index.html
+index 72f5c8b..538658a 100644
+--- a/web/index.html
++++ b/web/index.html
+@@ -97,31 +97,13 @@
+ 
+       <section class="panel" id="dispatch">
+         <div class="panel-heading"><div><div class="eyebrow">04 / EXECUTE</div><h2>Dispatch request</h2></div><span class="panel-tag">POST /RUN</span></div>
+-        <p class="panel-copy">Operator path: the full request body is passed to the runtime API as JSON, including route definitions. AI callers use the <code class="code-inline">iris_dispatch</code> tool instead, which cannot name its own executable. The evidence ID is refreshed automatically for each dispatch.</p>
++        <p class="panel-copy">Routes are configured by the runtime. Supply an operation payload; the Scope ID above selects the scope. Leave evidence_id empty only for new work. The generated identity stays in this form so a lost response does not create a new work identity. Read existing state before resubmitting uncertain work.</p>
+         <label class="field">Request payload
+-          <textarea id="request-body" spellcheck="false" rows="18">{
+-  "evidence_id": "web-console-generated",
++          <textarea id="request-body" spellcheck="false" rows="12">{
++  "evidence_id": "",
+   "payload": {
+     "operation": "replace-with-your-task",
+     "input": {}
+-  },
+-  "two_tier_mode": true,
+-  "primary_route": "primary",
+-  "secondary_route": "secondary",
+-  "max_attempts_on_route": 1,
+-  "routes": {
+-    "primary": {
+-      "kind": "python_callable",
+-      "config": {
+-        "callable": "your_module:your_function"
+-      }
+-    },
+-    "secondary": {
+-      "kind": "python_callable",
+-      "config": {
+-        "callable": "your_fallback_module:your_function"
+-      }
+-    }
+   }
+ }</textarea>
+         </label>
+diff --git a/web/service-worker.js b/web/service-worker.js
+index dd8dde3..89d565a 100644
+--- a/web/service-worker.js
++++ b/web/service-worker.js
+@@ -1,4 +1,4 @@
+-const CACHE="iris-mobile-shell-v3";
++const CACHE="iris-mobile-shell-v4";
+ const SHELL=["./command.html","./command.css","./command.js","./manifest.webmanifest","./iris-icon.svg"];
+ self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting())));
+ self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
+diff --git a/web/styles.css b/web/styles.css
+index e8618d2..ead9b0b 100644
+--- a/web/styles.css
++++ b/web/styles.css
+@@ -18,3 +18,5 @@
+ .code-line{display:block;padding:11px 13px;background:#0a1323;border:1px solid #2a3a56;border-radius:7px;color:#a9d9d2;font:11px/1.5 'DM Mono';overflow-wrap:anywhere}
+ .code-inline{font:11px 'DM Mono';color:var(--cyan);background:#0d1b2c;border:1px solid #24334d;border-radius:4px;padding:1px 5px}
+ @media(max-width:620px){.mcp-grid{grid-template-columns:1fr}}
++
++.inline-feedback.warning{color:var(--amber)}
