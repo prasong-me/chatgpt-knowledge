@@ -1,0 +1,80 @@
+{
+  "classification": "ACTUAL_EDGE_PER_JOB_SOURCE_SYNTHETIC_OWNER_RPC_AND_TRANSPORT",
+  "count": 8,
+  "cases": [
+    {
+      "case": "append acknowledgement lost after exact owner write",
+      "calls": [
+        "verify",
+        "append-result",
+        "receipt-read",
+        "finish"
+      ],
+      "result": "succeeded"
+    },
+    {
+      "case": "finish acknowledgement lost after actual stored owner result",
+      "calls": [
+        "verify",
+        "append-result",
+        "finish",
+        "owner-read"
+      ],
+      "result": "succeeded"
+    },
+    {
+      "case": "duplicate ID without payload equality cannot finish",
+      "calls": [
+        "verify",
+        "append-result",
+        "receipt-read"
+      ],
+      "result": "completion_unknown"
+    },
+    {
+      "case": "missing receipt after append failure remains unknown, no second append or finish",
+      "calls": [
+        "verify",
+        "append-result",
+        "receipt-read"
+      ],
+      "result": "completion_unknown"
+    },
+    {
+      "case": "new claim after successful operation receipt and unacknowledged finish: no duplicate compute",
+      "calls": [
+        "history-read"
+      ],
+      "result": "reconciliation_required"
+    },
+    {
+      "case": "partial-result receipt retained but row finish absent: recover exact previous result and retry only failed source",
+      "calls": [
+        "history-read",
+        "append-result",
+        "finish"
+      ],
+      "feed_requests": 1,
+      "cumulative_items": 5,
+      "result": "succeeded"
+    },
+    {
+      "case": "already-recorded current attempt is not re-executed",
+      "calls": [
+        "history-read"
+      ],
+      "result": "reconciliation_required"
+    },
+    {
+      "case": "actual operation exception before returned result follows existing failure finish",
+      "calls": [
+        "finish"
+      ],
+      "result": "recovery_pending"
+    }
+  ],
+  "live_deno_runtime": false,
+  "remote_db": false,
+  "external_network": false,
+  "production": false
+}
