@@ -1,0 +1,43 @@
+{
+  "classification": "PUBLIC_LAB_ONLY",
+  "execution": "actual opt-in page script in Node VM; mocked DOM, registration, CacheStorage, StorageManager; real WebCrypto/Response",
+  "page_sha256": "6668fc36914d344cf8baf2e5448d3f4850b4ca1284bb1807e352db699a0583f4",
+  "unchanged_target_sha256": "5a4e49a4da795d9249d40d6c8e695d89df3aee47148e637ab180eebfb9e723e4",
+  "browser_device_tested": false,
+  "results": [
+    {
+      "name": "exact cache and active worker exposes link without persistence request",
+      "pass": true
+    },
+    {
+      "name": "active worker after eviction hides old link",
+      "pass": true
+    },
+    {
+      "name": "corrupt cache cannot enable link",
+      "pass": true
+    },
+    {
+      "name": "valid bytes with wrong worker scope cannot enable link",
+      "pass": true
+    },
+    {
+      "name": "explicit persistence grant does not prove cache available",
+      "pass": true
+    },
+    {
+      "name": "explicit persistence refusal retains valid cache snapshot",
+      "pass": true
+    },
+    {
+      "name": "registration active but missing cache does not expose link",
+      "pass": true
+    },
+    {
+      "name": "storage API absent remains unknown, not false or permission request",
+      "pass": true
+    }
+  ],
+  "pass": 8,
+  "total": 8
+}
