@@ -1,0 +1,12 @@
+{
+  "base": "R61 complete candidate",
+  "candidate_files": 98,
+  "candidate_sha256": {
+    "supabase/functions/iris-autonomous-worker/index.ts": "a639a60f5e90a7bd001a31e7406c9f5c58e0e3f61130d947111ae5a4ebc8a325"
+  },
+  "patch_sha256": "7f8a0c01ed6241191368c4651563b40cf58f1febada3de4ea59fcbd4cbc8c399",
+  "source_sha256": {
+    "supabase/functions/iris-autonomous-worker/index.ts": "7a3c657bcb42d596c8dba26bf5af6b007677e9bcadb45820ab7e758d468e7349"
+  },
+  "unchanged": 97
+}
