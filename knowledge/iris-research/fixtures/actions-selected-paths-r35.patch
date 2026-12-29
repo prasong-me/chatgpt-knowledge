@@ -1,0 +1,121 @@
+--- a/continuity_kernel/runtime/actions_adapter.py
++++ b/continuity_kernel/runtime/actions_adapter.py
+@@ -72,7 +72,28 @@
+     return hashlib.sha256(canonical_json(value).encode()).hexdigest()
+ 
+ 
+-def read_owner(store, receipt: dict, expected_digest: str | None = None) -> dict:
++def operation_arguments(operation: str, paths_json: str = "") -> dict:
++    """Translate the existing dispatch choice into the existing tool contract."""
++    if operation not in (*ROUTES, "resume"):
++        raise RuntimeGuardError("ACTIONS_ROUTE_NOT_ALLOWED")
++    try:
++        paths = json.loads(paths_json) if paths_json else []
++    except (TypeError, ValueError):
++        raise RuntimeGuardError("ACTIONS_PATHS_JSON_INVALID") from None
++    # Same path shape and count as resume.reconstruct and its _github_file reader.
++    if (not isinstance(paths, list) or len(paths) > 8
++            or any(not isinstance(path, str) or not path.startswith("knowledge/")
++                   or ".." in path.split("/") or not path.endswith(".md") for path in paths)):
++        raise RuntimeGuardError("ACTIONS_PATHS_INVALID")
++    if paths and operation != "resume-reconstruct":
++        raise RuntimeGuardError("ACTIONS_PATHS_ROUTE_MISMATCH")
++    if operation == "read-state":
++        return {"limit": 20}
++    return {"paths": paths} if paths else {}
++
++
++def read_owner(store, receipt: dict, expected_digest: str | None = None,
++               *, expected_paths: list[str] | None = None) -> dict:
+     """Return metadata and the exact recorded outcome; no tool reexecution."""
+     found = store.read_checkpoint(receipt)
+     recorded = found["record"]["checkpoint"]
+@@ -83,6 +104,13 @@
+     if found["valid"] is not True or action.get("status") != "SUCCESS":
+         raise RuntimeGuardError("ACTIONS_OWNER_RESULT_NOT_SUCCESSFUL")
+     data = action.get("data", {})
++    if expected_paths is not None and action.get("tool_name") == "resume_reconstruct":
++        sources = data.get("sources")
++        if (not isinstance(sources, list)
++                or any(not isinstance(item, dict) or not isinstance(item.get("path"), str)
++                       for item in sources)
++                or [item["path"] for item in sources] != expected_paths):
++            raise RuntimeGuardError("ACTIONS_EXISTING_WORK_PATHS_MISMATCH")
+     result = {"receipt": found["receipt"], "count": found["count"], "head": found["head"],
+               "valid": found["valid"], "action_sha256": actual, "action_status": action["status"],
+               "tool": action.get("tool_name"), "workflow_status": recorded["status"],
+@@ -100,9 +128,11 @@
+     return result
+ 
+ 
+-def run_operation(operation: str, run_id: str, workspace: Path):
++def run_operation(operation: str, run_id: str, workspace: Path, paths_json: str = ""):
+     if operation not in ROUTES:
+         raise RuntimeGuardError("ACTIONS_ROUTE_NOT_ALLOWED")
++    arguments = operation_arguments(operation, paths_json)
++    expected_paths = arguments.get("paths", []) if operation == "resume-reconstruct" else None
+     scoped = jailed_path(workspace, SCOPE)
+     ctx = ToolContext(lambda scope: jailed_path(workspace, scope) if scope == SCOPE
+                       else (_ for _ in ()).throw(RuntimeGuardError("ACTIONS_SCOPE_MISMATCH")))
+@@ -113,17 +143,18 @@
+     work_id = "gha-" + run_id
+     prior = store.find_work_receipt(work_id)
+     if prior is not None:
+-        observed = read_owner(store, prior)
++        observed = read_owner(store, prior, expected_paths=expected_paths)
+         if observed["tool"] != ROUTES[operation]:
+             raise RuntimeGuardError("ACTIONS_EXISTING_WORK_ROUTE_MISMATCH")
+         return {**observed, "execution": "RESUMED_OWNER_RECORD_NO_REEXECUTION"}
+-    options = build_ck_run_arguments(ROUTES[operation], {"limit": 20} if operation == "read-state" else {}, SCOPE)
++    options = build_ck_run_arguments(ROUTES[operation], arguments, SCOPE)
+     result = kernel.run(**options, work_id=work_id)
+     handoff = result.handoff or {}
+     if handoff.get("readback_status") != "OWNER_RECORD_MATCHED":
+         raise RuntimeGuardError("ACTIONS_CK_HANDOFF_UNAVAILABLE")
+     from dataclasses import asdict
+-    observed = read_owner(store, handoff["receipt"], digest(asdict(result.action_result)))
++    observed = read_owner(store, handoff["receipt"], digest(asdict(result.action_result)),
++                          expected_paths=expected_paths)
+     return {**observed, "execution": "EXECUTED_AND_OWNER_RECORDED"}
+ 
+ 
+@@ -132,6 +163,8 @@
+     parser.add_argument("operation", choices=(*ROUTES, "resume"))
+     args = parser.parse_args()
+     try:
++        paths_json = os.environ.get("IRIS_RESUME_PATHS_JSON", "")
++        operation_arguments(args.operation, paths_json)
+         run_id = configure()
+         scope_policy = check_scope_policy()
+         with tempfile.TemporaryDirectory(prefix="iris-actions-") as tmp:
+@@ -144,7 +177,7 @@
+                 result = read_owner(store, receipt, os.environ.get("IRIS_EXPECTED_ACTION_SHA") or None)
+                 result["execution"] = "RESUMED_OWNER_RECORD_NO_REEXECUTION"
+             else:
+-                result = run_operation(args.operation, run_id, root)
++                result = run_operation(args.operation, run_id, root, paths_json)
+         result["scope_policy"] = scope_policy
+         result["run_url"] = f"https://github.com/prasong-me/iris-core-runtime/actions/runs/{run_id}"
+         result["commit"] = os.environ.get("GITHUB_SHA")
+--- a/.github/workflows/autonomous-worker.yml
++++ b/.github/workflows/autonomous-worker.yml
+@@ -19,6 +19,11 @@
+         required: false
+         type: string
+         default: ""
++      paths:
++        description: "Optional JSON array of canonical knowledge Markdown paths (resume-reconstruct only)"
++        required: false
++        type: string
++        default: "[]"
+ 
+ permissions:
+   contents: read
+@@ -75,6 +80,7 @@
+         env:
+           OPERATION: ${{ inputs.operation || 'read-state' }}
+           IRIS_RECEIPT: ${{ inputs.receipt || '' }}
++          IRIS_RESUME_PATHS_JSON: ${{ inputs.paths || '[]' }}
+         run: python -m continuity_kernel.runtime.actions_adapter "$OPERATION"
+ 
+   owner-readback:
