@@ -1,0 +1,57 @@
+{
+  "classification": "PUBLIC_LAB_ONLY",
+  "native_task_identifier": null,
+  "next_operation": {
+    "execution": "NOT_DISPATCHED",
+    "input": {},
+    "production_authority": null,
+    "route": "resume-reconstruct",
+    "route_reason": "fixture state observation marked complete=false"
+  },
+  "owner_authority": null,
+  "owner_file_sha256": "3f5efd7bb82e4842ca1c80d1e1be7880276eb214f39b48349fcfbb4c12f89338",
+  "production_scope": false,
+  "r30_post_calls": 0,
+  "readback": {
+    "action_sha256": "5db810d5fa2d7c31453b8c1c892893f4bb51a84ebd67f9623cb748296cab95b2",
+    "action_status": "SUCCESS",
+    "count": 1,
+    "head": "245c076cd8b79a4b80aafe4a79e2421588a78990924932f7b53cca3397aa398c",
+    "independent_verifier": "UNEXECUTED",
+    "owner_observation": {
+      "complete": false,
+      "returned_count": 8,
+      "scope_id": "lab-r31-ck-continuation",
+      "storage_backend": "local_jsonl"
+    },
+    "receipt": {
+      "entry_hash": "245c076cd8b79a4b80aafe4a79e2421588a78990924932f7b53cca3397aa398c",
+      "scope_id": "lab-r31-ck-continuation",
+      "sequence": 1,
+      "work_id": "lab-r31-work-001"
+    },
+    "tool": "iris_state",
+    "valid": true,
+    "workflow_status": "COMPLETED"
+  },
+  "receipt": {
+    "entry_hash": "245c076cd8b79a4b80aafe4a79e2421588a78990924932f7b53cca3397aa398c",
+    "scope_id": "lab-r31-ck-continuation",
+    "sequence": 1,
+    "work_id": "lab-r31-work-001"
+  },
+  "schema": "iris-research-ck-continuation-r31",
+  "scope_id": "lab-r31-ck-continuation",
+  "source_pins": {
+    "continuity_kernel/runtime/actions_adapter.py": "dfa091483388e5e0793c81863f538e3d14a783eb2d4e46dbb75a9a3b91f8b320",
+    "continuity_kernel/state.py": "10d1a4e16e961492fea10a3ad452081fedae82987e95f726dc94923418d20f06",
+    "iris_core_runtime/errors.py": "facd00c00dfffdcce53ab965f179ff01f7ee03cf5fd12b5db5f9737dbfc9a896",
+    "iris_core_runtime/security.py": "a7d2fe61dca392e7c649f1e077e2a1e51f2187b10128b973e6a17806903c1a29"
+  },
+  "upstream_pins": {
+    "caller-run-r30.json": "b6b553b6585855283d72f32484c6fe3e317813201e7d1d7615cb6dd4b09f9643",
+    "native-cli-parity-r30.json": "0792c43197963a881bac997e90b19678d06d22b60b4e811b8d741dddd63981c2",
+    "repro-bundle-r30.json": "28b12715dd515885c7348ac67470077a340ab82732aae949aa96ca07b68f7ca2"
+  },
+  "work_id": "lab-r31-work-001"
+}
