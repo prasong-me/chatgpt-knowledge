@@ -1,0 +1,78 @@
+{
+  "cases": [
+    {
+      "calls": [
+        [
+          "GET",
+          "/ledger/github-actions-runtime?evidence_id=x"
+        ]
+      ],
+      "case": "exact_existing",
+      "status": "EXISTING_ENTRY_RETURNED"
+    },
+    {
+      "calls": [
+        [
+          "GET",
+          "/ledger/github-actions-runtime?evidence_id=x"
+        ]
+      ],
+      "case": "payload_conflict",
+      "status": "EVIDENCE_ID_CONFLICT"
+    },
+    {
+      "calls": [
+        [
+          "GET",
+          "/ledger/github-actions-runtime?evidence_id=x"
+        ]
+      ],
+      "case": "event_conflict",
+      "status": "EVIDENCE_ID_CONFLICT"
+    },
+    {
+      "calls": [],
+      "case": "legacy_denied",
+      "status": "EXACT_LOOKUP_SCOPE_IDENTITY_REQUIRED"
+    },
+    {
+      "calls": [],
+      "case": "wrong_scope",
+      "status": "EXACT_LOOKUP_SCOPE_IDENTITY_REQUIRED"
+    },
+    {
+      "calls": [
+        [
+          "GET",
+          "/ledger/github-actions-runtime?evidence_id=x"
+        ]
+      ],
+      "case": "derived_delivery_rejected",
+      "status": "EXACT_PROJECTION_BINDING_MISMATCH"
+    },
+    {
+      "calls": [
+        [
+          "GET",
+          "/ledger/github-actions-runtime?evidence_id=x"
+        ]
+      ],
+      "case": "absent_not_retry",
+      "status": "DUPLICATE_UNRESOLVED"
+    },
+    {
+      "calls": [
+        [
+          "GET",
+          "/ledger/github-actions-runtime?evidence_id=x"
+        ]
+      ],
+      "case": "row_scope_conflict",
+      "status": "EXACT_PROJECTION_ROW_MISMATCH"
+    }
+  ],
+  "classification": "PUBLIC_LAB_ONLY",
+  "gateway_response_sha256": "a98b7d3e48fb777976310db0250f4dc4545de98590783d6fae249f00f493afb5",
+  "owner_authority": null,
+  "post_calls": 0
+}
