@@ -1,0 +1,85 @@
+{
+  "candidate_sha256": {
+    ".github/workflows/autonomous-worker.yml": "8ad8fec735c2d37ec8b9c880bd07fab11b64a4cd6a0df5aa504be2a2760eb3ab",
+    ".github/workflows/pages.yml": "1a419fae098dfe44657f21a69aad069c1853b1075c87ac5c4e29747eea090cf7",
+    "continuity_kernel/runtime/actions_adapter.py": "d9729d53f7d7b26ce556a8a395ee099d24bd5071fbb45376d24ec3d6256f22c1",
+    "iris_core_runtime/atomic_existing_job_result_r47.py": "b17d8bfaeb452c8b582e665b6465feecd24bef0c009280b250aa2986301b9ee7",
+    "iris_core_runtime/autonomous.py": "27579dcce313c268db0ab2f4cb35f3f04a157c9e4296595b46b77883febddedd",
+    "iris_core_runtime/local_agent_output.py": "0e0f9cdb465ba2da1e4816ca27de5c9aa29a2737b8c638caaade69345ce869eb",
+    "iris_core_runtime/news.py": "b17d58a688da2e9f717d60673b05f0f36efb2c6f1024a7b498b34a829c50ad26",
+    "iris_core_runtime/openai_runtime.py": "f232b9fff0883116c60b42b893dd939b8c9389a715d5b2f40a04c3c33b4327a6",
+    "iris_core_runtime/read_job_history_r48.py": "7d7f4c6b57e7c4fa4f3dc5d45c3187658d0aae427ad95ec11b697f35f024732e",
+    "iris_core_runtime/read_remote_job_result_r46.py": "ae369e476d4258e03ecad4bc92893d74873b8cff7c5034d1d194d4230329fead",
+    "iris_core_runtime/supabase_http.py": "cf87e534b9ba5a3757e29d47a7361815113087530d0fbfb1c0999ae810b74d11",
+    "supabase/functions/iris-runtime-gateway/index.ts": "0e7b1d8978cd4ce2e2c8598f0b03b59f697e43aff2b80668b90e1e2f57fc41a1",
+    "web/index.html": "33765972598db9bb4b7248c101b2b68cbf062f4e74cd4e4f09b91fd68c947a79",
+    "web/lab/continuation-r36.html": "5a4e49a4da795d9249d40d6c8e695d89df3aee47148e637ab180eebfb9e723e4"
+  },
+  "classification": "PUBLIC_LAB_ONLY",
+  "combined_apply": [
+    "patching file .github/workflows/autonomous-worker.yml",
+    "patching file continuity_kernel/runtime/actions_adapter.py",
+    "patching file iris_core_runtime/supabase_http.py",
+    "patching file supabase/functions/iris-runtime-gateway/index.ts",
+    "patching file web/index.html",
+    "patching file web/lab/continuation-r36.html",
+    "patching file iris_core_runtime/openai_runtime.py",
+    "patching file iris_core_runtime/local_agent_output.py",
+    "patching file iris_core_runtime/autonomous.py",
+    "patching file iris_core_runtime/news.py",
+    "patching file iris_core_runtime/atomic_existing_job_result_r47.py",
+    "patching file iris_core_runtime/read_job_history_r48.py",
+    "patching file iris_core_runtime/read_remote_job_result_r46.py"
+  ],
+  "combined_patch_sha256": "1a70fff1e7ab87e3a336a41af91c181b1cb2e2dc8bd62886bb33e47ffd06e467",
+  "compiled": [
+    "continuity_kernel/runtime/actions_adapter.py",
+    "iris_core_runtime/atomic_existing_job_result_r47.py",
+    "iris_core_runtime/autonomous.py",
+    "iris_core_runtime/local_agent_output.py",
+    "iris_core_runtime/news.py",
+    "iris_core_runtime/openai_runtime.py",
+    "iris_core_runtime/read_job_history_r48.py",
+    "iris_core_runtime/read_remote_job_result_r46.py",
+    "iris_core_runtime/supabase_http.py"
+  ],
+  "component_patches": {
+    "iris-integrated-overlay-r38.patch": [
+      "patching file .github/workflows/autonomous-worker.yml",
+      "patching file continuity_kernel/runtime/actions_adapter.py",
+      "patching file iris_core_runtime/supabase_http.py",
+      "patching file supabase/functions/iris-runtime-gateway/index.ts",
+      "patching file web/index.html",
+      "patching file web/lab/continuation-r36.html"
+    ],
+    "local-agent-output-r45.patch": [
+      "patching file iris_core_runtime/openai_runtime.py",
+      "patching file iris_core_runtime/local_agent_output.py"
+    ],
+    "worker-fit-r49.patch": [
+      "patching file iris_core_runtime/autonomous.py",
+      "patching file iris_core_runtime/news.py",
+      "patching file iris_core_runtime/atomic_existing_job_result_r47.py",
+      "patching file iris_core_runtime/read_job_history_r48.py",
+      "patching file iris_core_runtime/read_remote_job_result_r46.py"
+    ]
+  },
+  "full_ci": false,
+  "original_unchanged": true,
+  "pages_workflow_unchanged": true,
+  "prior_tests_repeated": false,
+  "production_modified": false,
+  "sequential_and_combined_exact": true,
+  "source_sha256": {
+    ".github/workflows/autonomous-worker.yml": "d78534a214cc8b9f59ccd088c2f4f2ab94d68ecb2ffa82bcd36046a3e6c4d86b",
+    ".github/workflows/pages.yml": "1a419fae098dfe44657f21a69aad069c1853b1075c87ac5c4e29747eea090cf7",
+    "continuity_kernel/runtime/actions_adapter.py": "dfa091483388e5e0793c81863f538e3d14a783eb2d4e46dbb75a9a3b91f8b320",
+    "iris_core_runtime/autonomous.py": "9f851a80e20d867eef42492eb2e3448775c238bc61bd1d12fa8561819e27338f",
+    "iris_core_runtime/news.py": "4e111bd2be1ad3cf8ba06147720ef6b63bfc35447e13f2ca9a0a544f1d479d07",
+    "iris_core_runtime/openai_runtime.py": "7aaf5e003e506c709dfe3d67d1cfb707d40a70a6ab0334aae8520aed0e3d957d",
+    "iris_core_runtime/supabase_http.py": "cda700d15b66ada25200d835e83d7bcc3dcb7fe234ed46e1319368476c3c8a3c",
+    "supabase/functions/iris-runtime-gateway/index.ts": "8acef175ba717a5f8284fff879525a047a1c7063110d7f55805fbdd2652fce22",
+    "web/index.html": "4713cdfb5d5bd23e10ac015abc3b8202eb1713edb946bc7e285d75c47fee260e"
+  },
+  "workflow_dispatched": false
+}
