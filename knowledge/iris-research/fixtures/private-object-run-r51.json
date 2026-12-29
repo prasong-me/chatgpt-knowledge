@@ -1,0 +1,17 @@
+{
+  "classification": "SYNTHETIC_SDK_CONTRACT_ONLY",
+  "passed": 7,
+  "cases": [
+    "create, readback, exact UTF8 metadata",
+    "existing same bytes after duplicate create",
+    "same run different bytes cannot replace prior bytes",
+    "lost upload acknowledgment reconciles without second upload",
+    "unavailable readback yields unresolved not completed",
+    "wrong scope, absent completion and public/unbound bucket rejected before upload",
+    "corrupted bytes not returned"
+  ],
+  "real_storage": false,
+  "production_modified": false,
+  "completion_appended": false,
+  "model_invoked": false
+}
