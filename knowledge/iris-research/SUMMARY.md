@@ -60,3 +60,4 @@
 * [R57 — Existing console dispatch identity and effect-aware feedback (Dot)](2026-12-29-existing-console-dispatch-identity.md)
 * [R58 — Complete IRIS implementation handoff (Dot)](2026-12-29-complete-implementation-handoff.md)
 * [R59 — Integrated local API, native MCP and owner handoff (Dot)](2026-12-29-integrated-local-native-api-owner-handoff.md)
+* [R60 — Existing owner receipt recovery and static-only shell cache (Dot)](2026-12-29-existing-owner-receipt-client-readback.md)
