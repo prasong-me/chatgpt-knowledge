@@ -1,0 +1,16 @@
+{
+  "classification": "PUBLIC_LAB_ONLY",
+  "delivery_id": "lab-r27-handoff-001",
+  "independent_owner_entry_hash": "40cf40c97f3178c9bf7fc34e4f5026f275ae8a7c5c5421a62e6d24ab0fd930a1",
+  "independent_owner_lookup_status": "FOUND_IN_VERIFIED_SCOPE",
+  "input_pins": [
+    "c5c9390224575a6b7e1c5742c75c19aaad08739e9ab3d58fac9966805e164527",
+    "6741336551eae8a5864b887e7c8e3765c8e7a2a753e9d09045eee66e79ad7e36",
+    "6811d875e0bdcc1f0896560b6185eb7d7cb92af0ff3b47434e68b75108b036bd"
+  ],
+  "native_transport_executed": false,
+  "owner_authority": null,
+  "stream_count": 6,
+  "task_identifier": null,
+  "validation_runtime": "PYTHON_FIXTURE_ONLY"
+}
