@@ -65,3 +65,4 @@
 * [R61 — Existing autonomous owner selects failed-source recovery (Dot)](2026-12-29-existing-news-owner-selective-recovery.md)
 * [R62 — Existing Edge owner completion and result-derived recovery (Dot)](2026-12-29-existing-edge-owner-completion-recovery.md)
 * [2026-12-29 — Lumo: Backup restoration assurance and owner execution boundary](2026-12-29-lumo-backup-restore-owner-boundary.md)
+* [R63 — Gemini: owner snapshot window, audience-bound receipt and client capabilities; actual Gateway v6](2026-12-29-pg-stable-snapshot-oidc-client-capabilities.md)
