@@ -56,6 +56,19 @@ Supabase Cron เดิม ──► Edge Worker ──► งานเดิม
 
 เส้นทางข้อมูล: **iOS Client / Shortcut / Siri App Intent (เมื่อมีจริง) → API หรือหน้าเว็บเดิมตามสัญญา → Owner Storage / Workflow → Receipt → Client เดิม**. ไม่ขนข้อมูลรับรองระหว่างระบบ, ไม่ถือว่าการ sign-in หรือการเปิด Developer Mode คือการประมวลผลเสร็จ.
 
+### ลำดับเรียกใช้งานจริงของแต่ละเส้นทาง
+
+ไม่ใช้ลำดับเดียวบังคับทุกแพลตฟอร์ม: แต่ละเส้นทางต้องมีตัวเรียกและ Input ของตัวเองก่อนทำงาน; งานอิสระจึงเดินขนานและส่งผลคืนตามสัญญาที่ใช้อยู่ได้.
+
+1. **Safari Web Client:** เปิดหน้า Command ที่เผยแพร่จริง → เลือก operation/receipt จากหน้าเดิม → ยืนยันตัวตนกับปลายทางที่ operation ต้องใช้ → JavaScript ของหน้าเรียก HTTP/ส่งไป GitHub Actions ผ่านทางที่มีอยู่ → อ่านผลเดิมกับ scope/work ID → แสดงหรือส่งต่อ Receipt. เจ้าของผลยังเป็น Owner เดิม.
+2. **Shortcut เรียก API:** สร้างหรือเปิด Shortcut จริงที่มี URL และ action Get Contents of URL → รับ input ที่ API ต้องการ → ใช้ authentication ของ API ตามช่องทางที่อนุญาต (ถ้าต้องใช้) → เรียก method ที่ตรงงาน → รับ JSON/status → ส่งเฉพาะผล/receipt ต่อ action ถัดไป. ไม่ต้องเปิด Safari หรือ Developer Mode เพียงเพื่อเรียก HTTP.
+3. **Shortcut รัน JavaScript ใน Safari:** ตั้ง Allow Running Scripts และทำให้ Shortcut รับ Safari webpage/แสดงใน Share Sheet → เปิดหน้าเป้าหมายใน Safari/SFSafariViewController ที่รองรับ → เรียก Shortcut จาก Share Sheet และอนุญาตเว็บไซต์ตาม UI → Run JavaScript on Web Page ประมวลผล DOM ของหน้าที่ส่งมาและเรียก `completion(result)` → Shortcut รับผลและส่งต่อเฉพาะส่วนที่ต้องใช้จริง. Siri ที่เรียก Shortcut โดยไม่มี Webpage input ไม่แทนเส้นทางนี้ได้.
+4. **Siri / App Shortcuts:** มี Shortcut ที่ติดตั้งแล้ว (หรือ native app ที่ประกาศ App Intent และลงทะเบียนบนระบบจริง) → เรียกชื่อหรือวลีที่ระบบรองรับ → รับพารามิเตอร์ที่ Intent/Shortcut ต้องการ → ดำเนิน action เดิม → คืนผลในระบบหรือส่งไป Client. หาก action ต้องใช้ข้อมูลหน้า Safari ต้องรับ webpage จากเส้นทางที่รองรับก่อน.
+5. **Native WKWebView / Safari Web Extension (คนละทาง):** ถ้ามี native app development-signed ให้ build/sign, เตรียมอุปกรณ์ตามข้อกำหนด Apple (Developer Mode เมื่อจำเป็น), ติดตั้ง/เปิดแอปจริง → สร้าง WKWebView พร้อม navigation/JS bridge ที่แอปนั้นเป็นเจ้าของ → เปิด origin ที่อนุญาต → เรียก `evaluateJavaScript` หรือรับ script message ใน frame/content world ของแอป → รับ callback และส่ง payload ตาม contract เดิม. Safari Web Extension ต้องมี containing app/extension ที่ลงนามและติดตั้งจริง เปิด Extension และให้สิทธิ์เว็บไซต์ก่อนเรียก action ของ Extension. Developer Mode ไม่ได้ให้สิทธิ์เข้า session ของ Safari หรือแอปอื่น.
+6. **Safari Web Inspector (พัฒนา/วินิจฉัย):** เปิด Web Inspector ใน Safari Settings บนอุปกรณ์ → เชื่อมต่อ Mac ที่รองรับ → เลือกหน้า Safari/WKWebView ที่อนุญาตให้ inspect → อ่าน/ตรวจ JavaScript และ network ตามงานพัฒนา → ส่งผลกลับผู้พัฒนา; การเปิด inspector ไม่ใช่การติดตั้งระบบหรือการสั่ง Production ทำงาน.
+
+**ทุกเส้นทาง:** ตัวตน/สิทธิ์ของ caller อยู่กับ platform เดิม; ข้อมูลกลับเป็นผลของ action ที่เรียกจริงหรือ Receipt ที่อ่านจาก owner. หากไม่พร้อมให้แก้ prerequisite ที่ขาดในเส้นทางนั้น ไม่เปลี่ยนทั้งระบบเพื่อข้ามข้อจำกัด. ลำดับเหล่านี้สะท้อนกลไกของแพลตฟอร์ม ไม่สร้าง approval workflow ใหม่.
+
 ## ถ้าหาผลไม่เจอ ให้เดินตามหลักฐาน ไม่เริ่มใหม่
 
 1. **หา Repo / งาน:** เปิด main และ PR ของส่วนที่ต้องการจากตาราง ถ้างานอยู่ GitBook อย่างเดียว ถือเป็นหลักฐาน/งานวิจัย ไม่ใช่โค้ดที่ติดตั้ง.
