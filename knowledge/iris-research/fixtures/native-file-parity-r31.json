@@ -1,0 +1,9 @@
+{
+  "classification": "PUBLIC_LAB_ONLY",
+  "destination_sha256": "aa01f6f2591e6cb9ae7ac34cc60eb7ee58b7efa148cc791a9998cbb7693416a1",
+  "exported_bytes": 2305,
+  "native_transport_executed": false,
+  "source_sha256": "aa01f6f2591e6cb9ae7ac34cc60eb7ee58b7efa148cc791a9998cbb7693416a1",
+  "task_identifier": null,
+  "validation_runtime": "PYTHON_FILE_PARITY_ONLY"
+}
