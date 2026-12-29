@@ -1,0 +1,88 @@
+{
+  "schema": "iris.research.gateway-patch-run/v1",
+  "classification": "PUBLIC_LAB_ONLY",
+  "actual_handler_source_sha256": "0e7b1d8978cd4ce2e2c8598f0b03b59f697e43aff2b80668b90e1e2f57fc41a1",
+  "fixture_sha256": "3a3cd302c38ff3a21dfc354cc55fa008296287512922da990664627395d02c25",
+  "fixture_scope_mapping": "synthetic github-actions-runtime",
+  "external_auth": "STUBBED_JWT_VERIFY_ONLY",
+  "external_db": "STUBBED_POSTGREST",
+  "cases": [
+    {
+      "label": "legacy_window",
+      "status": 200,
+      "owner_read_queries": 2
+    },
+    {
+      "label": "legacy_exact_denied",
+      "status": 403,
+      "owner_read_queries": 0
+    },
+    {
+      "label": "no_identity",
+      "status": 401,
+      "owner_read_queries": 0
+    },
+    {
+      "label": "foreign_scope",
+      "status": 403,
+      "owner_read_queries": 0
+    },
+    {
+      "label": "duplicate_param",
+      "status": 400,
+      "owner_read_queries": 0
+    },
+    {
+      "label": "blank_param",
+      "status": 400,
+      "owner_read_queries": 0
+    },
+    {
+      "label": "exact_old",
+      "status": 200,
+      "owner_read_queries": 2
+    },
+    {
+      "label": "missing",
+      "status": 200,
+      "owner_read_queries": 2
+    },
+    {
+      "label": "incomplete_chain",
+      "status": 500,
+      "owner_read_queries": 3
+    },
+    {
+      "label": "actions_post_still_denied",
+      "status": 403,
+      "owner_read_queries": 0
+    }
+  ],
+  "exact_readback": {
+    "scope_id": "github-actions-runtime",
+    "verification": {
+      "valid": true,
+      "entries": 101,
+      "head": "3358eac0e7e1856896b091ca6db1c2bda2f4a934d60c7be9f57c4a3b841a860d"
+    },
+    "lookup": {
+      "status": "FOUND_IN_VERIFIED_SCOPE",
+      "evidence_id": "x",
+      "entry": {
+        "ts": "2026-12-29T00:00:00Z",
+        "event_type": "test",
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "payload": {
+          "evidence_id": "x",
+          "value": 1
+        },
+        "entry_hash": "40cf40c97f3178c9bf7fc34e4f5026f275ae8a7c5c5421a62e6d24ab0fd930a1",
+        "id": 1,
+        "scope_id": "github-actions-runtime"
+      },
+      "derived_delivery": null
+    },
+    "complete_snapshot": true
+  },
+  "published_to_production": false
+}
