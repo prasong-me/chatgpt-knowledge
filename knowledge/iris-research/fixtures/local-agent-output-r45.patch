@@ -1,0 +1,122 @@
+--- a/iris_core_runtime/openai_runtime.py
++++ b/iris_core_runtime/openai_runtime.py
+@@ -14,6 +14,8 @@
+ from typing import Any
+ 
+ from .errors import RuntimeGuardError
++from .evidence import EvidenceLedger
++from .local_agent_output import retain_local_output
+ from .storage import get_ledger, storage_backend_name
+ from .tools import ToolContext, dispatch
+ from continuity_kernel.agent_events import AgentLifecycleHooks, ShellEventRuntime, SHELL_COMMANDS
+@@ -220,6 +222,10 @@
+         "output_chars": len(output_text),
+     }
+     try:
++        if isinstance(ledger, EvidenceLedger):
++            payload["output_artifact"] = await asyncio.to_thread(
++                retain_local_output, workspace, ledger, run_evidence_id, output_text
++            )
+         await asyncio.to_thread(ledger.append, "openai_agent_run_completed", payload)
+         await recorder.emit_async("agent_run_completed", "OBSERVED", {
+             "trace_id": trace_id, "evidence_id": run_evidence_id,
+--- /dev/null
++++ b/iris_core_runtime/local_agent_output.py
+@@ -0,0 +1,97 @@
++"""Local-file owner result recovery. No compute, new ledger, or network route."""
++from __future__ import annotations
++
++import hashlib
++import os
++import re
++import tempfile
++from pathlib import Path
++from typing import Any
++
++from .evidence import EvidenceLedger
++from .errors import RuntimeGuardError
++from .security import jailed_path
++
++def _path(workspace: Path, run_id: str) -> Path:
++    if not isinstance(run_id, str) or not re.fullmatch(r"openai-run-[0-9a-f]{32}", run_id):
++        raise RuntimeGuardError("INVALID_LOCAL_RESULT_RUN_ID")
++    return jailed_path(workspace, f"agent-results/{run_id}.txt")
++
++def _same_owner(workspace: Path, ledger: EvidenceLedger) -> None:
++    if not isinstance(ledger, EvidenceLedger) or ledger.root != workspace.resolve():
++        raise RuntimeGuardError("LOCAL_FILE_OWNER_REQUIRED")
++
++def _fsync_dir(path: Path) -> None:
++    fd = os.open(path, os.O_DIRECTORY)
++    try:
++        os.fsync(fd)
++    finally:
++        os.close(fd)
++
++def retain_local_output(workspace: Path, ledger: EvidenceLedger,
++                        run_id: str, output_text: str) -> dict[str, str]:
++    """Save bytes before the completion evidence is appended. Never overwrite."""
++    _same_owner(workspace, ledger)
++    target = _path(workspace, run_id)
++    content = output_text.encode("utf-8")
++    target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
++    # Persist the directory entry as well as the file; do not replace an old result.
++    _fsync_dir(target.parent.parent)
++    fd, temp_name = tempfile.mkstemp(prefix=".result-", dir=target.parent)
++    temp = Path(temp_name)
++    try:
++        with os.fdopen(fd, "wb") as stream:
++            stream.write(content)
++            stream.flush()
++            os.fsync(stream.fileno())
++        try:
++            os.link(temp, target)
++        except FileExistsError:
++            if target.read_bytes() != content:
++                raise RuntimeGuardError("LOCAL_RESULT_ID_CONFLICT")
++        _fsync_dir(target.parent)
++    finally:
++        temp.unlink(missing_ok=True)
++    return {"kind": "scoped_local_file", "name": target.relative_to(workspace.resolve()).as_posix()}
++
++def recover_local_output(workspace: Path, ledger: EvidenceLedger, request_id: str,
++                         run_id: str | None = None) -> dict[str, Any]:
++    """Recover privately from a verified owner snapshot; never start a new run."""
++    _same_owner(workspace, ledger)
++    if run_id is not None:
++        _path(workspace, run_id)
++    verification, entries = ledger.read_snapshot(100)
++    if verification.get("valid") is not True:
++        raise RuntimeGuardError("LOCAL_RESULT_EVIDENCE_INVALID")
++    complete_window = verification.get("entries") == len(entries)
++    matches = [
++        e["payload"] for e in entries
++        if e.get("event_type") == "openai_agent_run_completed"
++        and (e.get("payload") or {}).get("request_evidence_id") == request_id
++        and (run_id is None or (e.get("payload") or {}).get("evidence_id") == run_id)
++    ]
++    # Without the exact run ID, a truncated window cannot rule out ambiguity.
++    if run_id is None and not complete_window:
++        return {"status": "REQUEST_WINDOW_INCOMPLETE"}
++    if len(matches) != 1:
++        return {"status": "AMBIGUOUS_REQUEST" if matches else
++                "NOT_RECORDED" if complete_window else "NOT_IN_RETURNED_WINDOW"}
++    p = matches[0]
++    if p.get("status") != "model_completed":
++        return {"status": "COMPLETION_NOT_RECORDED"}
++    target = _path(workspace, p["evidence_id"])
++    expected_ref = {"kind": "scoped_local_file", "name": target.relative_to(workspace.resolve()).as_posix()}
++    if p.get("output_artifact") != expected_ref:
++        return {"status": "RESULT_NOT_RETAINED"}
++    try:
++        data = target.read_bytes()
++    except FileNotFoundError:
++        return {"status": "RESULT_BYTES_UNAVAILABLE"}
++    if hashlib.sha256(data).hexdigest() != p["output_sha256"]:
++        raise RuntimeGuardError("LOCAL_RESULT_BYTES_MISMATCH")
++    text = data.decode("utf-8")
++    if len(text) != p["output_chars"]:
++        raise RuntimeGuardError("LOCAL_RESULT_LENGTH_MISMATCH")
++    return {"status": "RECOVERED_EXISTING_RESULT", "final_output": text,
++            "task_execution_status": "UNKNOWN",
++            "owner_evidence_read_back": True}
