@@ -1,0 +1,19 @@
+{
+  "classification": "ACTUAL_CONTROLLER_SYNTHETIC_HTTPS_LOCAL_OPERATIONS",
+  "passed": 9,
+  "cases": [
+    "accepted-timeout: observed success status but unavailable body does not submit another effect",
+    "successful-invalid-utf8: observed success status but unavailable body does not submit another effect",
+    "invalid HTTPS configuration has no invocation; original fallback preserved",
+    "no HTTP acknowledgment: original configured unknown retry remains visible, not certified safe",
+    "HTTP error response is not proof of no side effect",
+    "real harmless local command nonzero after side effect is not no-effect proof",
+    "actual callable path throws after synthetic side effect; original fallback remains distinguishable",
+    "body at existing cap has explicit bounded-capture status, not full-response proof",
+    "existing successful adapter return is preserved; 202 observed as acceptance"
+  ],
+  "real_https": false,
+  "production_modified": false,
+  "target_idempotency_proven": false,
+  "old_tests_repeated": false
+}
