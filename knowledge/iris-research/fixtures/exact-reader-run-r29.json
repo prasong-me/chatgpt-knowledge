@@ -1,0 +1,31 @@
+{
+  "actual_gateway_test_output_sha256": "a98b7d3e48fb777976310db0250f4dc4545de98590783d6fae249f00f493afb5",
+  "calls": [
+    [
+      "GET",
+      "/ledger/github-actions-runtime?evidence_id=x"
+    ]
+  ],
+  "classification": "PUBLIC_LAB_ONLY",
+  "remote_owner_authority": null,
+  "result": {
+    "entry": {
+      "entry_hash": "40cf40c97f3178c9bf7fc34e4f5026f275ae8a7c5c5421a62e6d24ab0fd930a1",
+      "event_type": "test",
+      "id": 1,
+      "payload": {
+        "evidence_id": "x",
+        "value": 1
+      },
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "scope_id": "github-actions-runtime",
+      "ts": "2026-12-29T00:00:00Z"
+    },
+    "status": "FOUND_IN_VERIFIED_SCOPE",
+    "verification": {
+      "entries": 101,
+      "head": "3358eac0e7e1856896b091ca6db1c2bda2f4a934d60c7be9f57c4a3b841a860d",
+      "valid": true
+    }
+  }
+}
