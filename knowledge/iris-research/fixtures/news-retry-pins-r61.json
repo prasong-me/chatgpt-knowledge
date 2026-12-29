@@ -1,0 +1,16 @@
+{
+  "base": "R60 complete candidate",
+  "candidate_files": 98,
+  "candidate_sha256": {
+    "iris_core_runtime/autonomous.py": "3d8b110367e0ffd216be170f4d18b7325aee55cddd95de12b1cdbab06ccee6cb",
+    "iris_core_runtime/news.py": "e048c2c00d1c5da21a365beaa941ddb879c1795d4fe51137a0b7181a86aad0a3",
+    "supabase/functions/iris-autonomous-worker/index.ts": "7a3c657bcb42d596c8dba26bf5af6b007677e9bcadb45820ab7e758d468e7349"
+  },
+  "patch_sha256": "c343a005524136ca898f31ba68fcd4bdd8ac8936799dce9b45ff836db5be8666",
+  "source_sha256": {
+    "iris_core_runtime/autonomous.py": "27579dcce313c268db0ab2f4cb35f3f04a157c9e4296595b46b77883febddedd",
+    "iris_core_runtime/news.py": "b17d58a688da2e9f717d60673b05f0f36efb2c6f1024a7b498b34a829c50ad26",
+    "supabase/functions/iris-autonomous-worker/index.ts": "005dd574e1e27763747174054d28a9df8e7da0b986f9adfc3a03dee578be48a6"
+  },
+  "unchanged": 95
+}
