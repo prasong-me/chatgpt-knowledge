@@ -1,0 +1,55 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IRIS แชร์ไฟล์ที่ยืนยันแล้ว</title><style>body{font:16px system-ui;max-width:500px;margin:24px auto;padding:0 16px;color:#182d3c}label,button,input{display:block;margin:10px 0}button,input{font:inherit;max-width:100%;padding:10px;box-sizing:border-box}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style></head><body>
+<h1>ส่งต่อไฟล์ IRIS</h1><p>เลือกไฟล์ที่สร้างไว้แล้วและ SHA-256 ที่เชื่อถือได้ เมื่อพร้อมแล้วเลือกแชร์หรือบันทึกเอง หน้านี้ไม่อัปโหลดหรือเรียก owner</p>
+<label for="file">ไฟล์ JSON</label><input id="file" type="file" accept=".json,application/json">
+<label for="digest">SHA-256 ที่คาดไว้</label><input id="digest" type="text" autocomplete="off" spellcheck="false" size="50">
+<button id="prepare">เตรียมไฟล์</button>
+<button id="share" disabled>แชร์ไฟล์ (เลือกแอปเอง)</button>
+<button id="save" disabled>บันทึกลงไฟล์</button>
+<pre id="status" role="status">ยังไม่เลือกไฟล์</pre>
+<script type="module">
+const $=id=>document.getElementById(id);
+let ready=null,generation=0;
+const MAX_BYTES=2*1024*1024; // Existing bounded lab metadata input; not a corpus limit.
+function invalidate(){generation++;ready=null;$("share").disabled=true;$("save").disabled=true;$("status").textContent="ข้อมูลเปลี่ยนแล้ว กรุณาเตรียมไฟล์ใหม่";}
+$("file").onchange=invalidate;$("digest").oninput=invalidate;
+function shareSupported(file){
+  try{return typeof navigator.share==="function"&&typeof navigator.canShare==="function"&&navigator.canShare({files:[file]});}catch{return false;}
+}
+$("prepare").onclick=async()=>{
+  invalidate();const ticket=generation;
+  try{
+    const file=$("file").files[0],want=$("digest").value.trim().toLowerCase();
+    if(!file||!/^[a-f0-9]{64}$/.test(want))throw Error("กรุณาเลือกไฟล์และ SHA-256");
+    if(file.size>MAX_BYTES)throw Error("FILE_TOO_LARGE");
+    const bytes=await file.arrayBuffer();if(ticket!==generation)return;
+    const digest=await crypto.subtle.digest("SHA-256",bytes);if(ticket!==generation)return;
+    const hex=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,"0")).join("");
+    if(hex!==want)throw Error("INPUT_DIGEST_MISMATCH");
+    // Snapshot exact bytes as a File before the later user gesture.
+    ready={file:new File([bytes],file.name,{type:"application/json"}),sha256:hex};
+    $("share").disabled=!shareSupported(ready.file);$("save").disabled=false;
+    $("status").textContent="ไฟล์พร้อมส่งต่อ "+ready.file.size+" ไบต์\nSHA-256: "+hex+
+      ($("share").disabled?"\nเบราว์เซอร์ไม่รองรับการแชร์ไฟล์ ลองเลือกบันทึกลงไฟล์":"");
+  }catch(e){if(ticket===generation)$("status").textContent=e.message;}
+};
+$("share").onclick=async()=>{
+  if(!ready)return;
+  const snapshot=ready,ticket=generation;
+  if(!shareSupported(snapshot.file)){$("share").disabled=true;return;}
+  // Invoke synchronously in the click handler, before any await that might lose activation.
+  $("share").disabled=true;
+  try{
+    await navigator.share({files:[snapshot.file],title:"IRIS file handoff"});
+    if(ticket===generation)$("status").textContent="ระบบแชร์รับคำสั่งแล้ว ยังไม่ยืนยันผู้รับหรือ owner";
+  }catch(e){
+    if(ticket===generation)$("status").textContent=e.name==="AbortError"?"ยกเลิกการแชร์ ไม่มีการบันทึกหรือส่งซ้ำโดยอัตโนมัติ":"แชร์ไม่สำเร็จ เลือกบันทึกไฟล์เองได้";
+  }finally{if(ticket===generation&&ready===snapshot)$("share").disabled=!shareSupported(snapshot.file);}
+};
+$("save").onclick=()=>{
+  if(!ready)return;
+  const snapshot=ready,url=URL.createObjectURL(snapshot.file);
+  const a=document.createElement("a");a.href=url;a.download=snapshot.file.name;
+  a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  $("status").textContent="เริ่มส่งไฟล์ให้เบราว์เซอร์บันทึกแล้ว ยังไม่ยืนยันผู้รับ";
+};
+</script></body></html>
