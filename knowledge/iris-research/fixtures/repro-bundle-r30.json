@@ -1,0 +1,25 @@
+{
+  "applied_sha256": {
+    "iris_core_runtime/errors.py": "facd00c00dfffdcce53ab965f179ff01f7ee03cf5fd12b5db5f9737dbfc9a896",
+    "iris_core_runtime/supabase_http.py": "cf87e534b9ba5a3757e29d47a7361815113087530d0fbfb1c0999ae810b74d11",
+    "supabase/functions/iris-runtime-gateway/index.ts": "0e7b1d8978cd4ce2e2c8598f0b03b59f697e43aff2b80668b90e1e2f57fc41a1"
+  },
+  "caller_result_sha256": "b6b553b6585855283d72f32484c6fe3e317813201e7d1d7615cb6dd4b09f9643",
+  "classification": "PUBLIC_LAB_ONLY",
+  "compiled": true,
+  "fixture_pins": {
+    "gateway-exact-projection-r29.patch": "62ec202f15b6664312b0826b0654a62f2f4c260c53f7b55d36d7d8e3a48bcd81",
+    "gateway-patch-run-r29.json": "a98b7d3e48fb777976310db0250f4dc4545de98590783d6fae249f00f493afb5",
+    "supabase-http-exact-r30.patch": "b3ca68663f571bedf474b93404ceed6a5326d4b7a24e32ebaf9aa264faf19906",
+    "test_caller_r30.py": "14ccf3c733bcf37f989bd107dd3924c29925fd10276e787e9e65ee42deddfe19"
+  },
+  "gateway_result_reused": "a98b7d3e48fb777976310db0250f4dc4545de98590783d6fae249f00f493afb5",
+  "isolated_module_only": true,
+  "original_unchanged": true,
+  "production_modified": false,
+  "source_pins": {
+    "iris_core_runtime/errors.py": "facd00c00dfffdcce53ab965f179ff01f7ee03cf5fd12b5db5f9737dbfc9a896",
+    "iris_core_runtime/supabase_http.py": "cda700d15b66ada25200d835e83d7bcc3dcb7fe234ed46e1319368476c3c8a3c",
+    "supabase/functions/iris-runtime-gateway/index.ts": "8acef175ba717a5f8284fff879525a047a1c7063110d7f55805fbdd2652fce22"
+  }
+}
