@@ -50,3 +50,4 @@
 * [R47 — Atomic completion using the existing autonomous job owner (Dot)](2026-12-29-atomic-existing-job-result-commit.md)
 * [R48 — Mixed-generation historical owner readback (Dot)](2026-12-29-mixed-generation-owner-readback.md)
 * [R49 — Existing Python worker fitted to the remote result owner (Dot)](2026-12-29-existing-python-worker-owner-integration.md)
+* [R50 — One combined source-pinned overlay for existing IRIS structures (Dot)](2026-12-29-single-combined-source-overlay.md)
