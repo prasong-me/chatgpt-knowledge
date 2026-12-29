@@ -1,0 +1,46 @@
+{
+  "classification": "PUBLIC_LAB_ONLY",
+  "derived_sha256": "64c5910e8bf257cc81572fc1a3886fd0cb27611a322e2699cc8c7fb61a7625f8",
+  "operation_reexecuted": false,
+  "owner_appended": false,
+  "owner_authority": null,
+  "owner_file_sha256": "8eb41b4efb2d1365786481ad53c93816ddbe4c1a290eb0809559064f341883e0",
+  "owner_readback": {
+    "action_sha256": "1f2f6b63e3853b278158a0823ff58fa5fb498d2a530b06a4ccf68231152b2d39",
+    "action_status": "SUCCESS",
+    "canonical_source": {
+      "blob_sha": "246d8cbc6d76b3813bd1016e2e95285995cec033",
+      "branch": "main",
+      "repository": "prasong-me/Portable-Memory-Ledger"
+    },
+    "count": 3,
+    "head": "d40876aec8bef3b9b9877d38366fcf3036584d76240d7ae1e1681804786c0f32",
+    "independent_verifier": "NOT_CONFIGURED",
+    "owner_observation": {
+      "complete": true,
+      "returned_count": 0,
+      "storage_backend": "file",
+      "verification": {
+        "entries": 0,
+        "head": "0000000000000000000000000000000000000000000000000000000000000000",
+        "valid": true
+      }
+    },
+    "receipt": {
+      "entry_hash": "d40876aec8bef3b9b9877d38366fcf3036584d76240d7ae1e1681804786c0f32",
+      "scope_id": "lab-r31-ck-continuation",
+      "sequence": 3,
+      "work_id": "lab-r33-c4e120a32d4cad63"
+    },
+    "tool": "resume_reconstruct",
+    "valid": true,
+    "workflow_status": "EXECUTED_UNVERIFIED"
+  },
+  "production_dispatch": false,
+  "selected_source_reference": {
+    "blob_sha": "5546d252ebb7cec046e4a1e8bba26e97fa77126d",
+    "path": "knowledge/iris-token-free-html-execution-clients.md",
+    "returned_content_sha256": "d3366dc633640e47c0167adc76758fe593cdd9e6374cfc98e6bd6bfe1489c0ea"
+  },
+  "source_result_sha256": "a61a63bcd5f7402cf90a75ea924a26be43e5d55fcc4d2ec79788925c4ae882f2"
+}
