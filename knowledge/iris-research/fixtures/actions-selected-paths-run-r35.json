@@ -1,0 +1,85 @@
+{
+  "actual_input_sha256": "c4e120a32d4cad63981e48226ac9b1f25e3f43c988a71c76840fed8e4d7edf42",
+  "actual_selected_result_sha256": "a61a63bcd5f7402cf90a75ea924a26be43e5d55fcc4d2ec79788925c4ae882f2",
+  "cases": [
+    {
+      "case": "real_r32_selected_paths_into_original_bridge",
+      "result": "PASS"
+    },
+    {
+      "case": "legacy_read_state",
+      "result": "PASS"
+    },
+    {
+      "case": "legacy_reconstruct_empty",
+      "result": "PASS"
+    },
+    {
+      "case": "legacy_receipt_resume_no_paths",
+      "result": "PASS"
+    },
+    {
+      "case": "read_state_nonempty_paths_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "receipt_resume_nonempty_paths_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "malformed_json_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "canonical_scope_traversal_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "over_existing_count_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "reuse_real_r33_with_exact_selected_paths",
+      "result": "PASS"
+    },
+    {
+      "case": "same_work_different_paths_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "legacy_empty_selection_reads_old_receipt",
+      "result": "PASS"
+    },
+    {
+      "case": "bounded_public_output_does_not_include_paths",
+      "result": "PASS"
+    },
+    {
+      "case": "workflow_only_path_transport_changed",
+      "result": "PASS"
+    },
+    {
+      "case": "owner_file_unchanged",
+      "result": "PASS"
+    }
+  ],
+  "classification": "PUBLIC_LAB_ONLY",
+  "full_workflow_run": false,
+  "live_oidc_used": false,
+  "operation_reexecuted": false,
+  "owner_sha256": "8eb41b4efb2d1365786481ad53c93816ddbe4c1a290eb0809559064f341883e0",
+  "prior_receipt": {
+    "entry_hash": "d40876aec8bef3b9b9877d38366fcf3036584d76240d7ae1e1681804786c0f32",
+    "scope_id": "lab-r31-ck-continuation",
+    "sequence": 3,
+    "work_id": "lab-r33-c4e120a32d4cad63"
+  },
+  "production_dispatch": false,
+  "selected_path_count": 1,
+  "source_pins": {
+    "original_adapter": "dfa091483388e5e0793c81863f538e3d14a783eb2d4e46dbb75a9a3b91f8b320",
+    "original_workflow": "d78534a214cc8b9f59ccd088c2f4f2ab94d68ecb2ffa82bcd36046a3e6c4d86b",
+    "patched_adapter": "6b65a6f28a38c52bf1bdaefaac79365e05c1e799495ed27a73ae6eb13affdbe5",
+    "patched_workflow": "deac38e55ccf3fe57ed7114747998302b26aa740447ef5af763cd8181436c845"
+  }
+}
