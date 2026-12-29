@@ -34,3 +34,4 @@
 * [R31 — CK continuation, Actions handoff and IntentFile export](2026-12-29-ck-continuation-actions-handoff-intentfile.md)
 * [R32 — Existing CK and Resume reconstruction continuation (Dot)](2026-12-29-ck-resume-reconstruct-continuation.md)
 * [R33 — Selected source and deterministic browser-local continuation (Dot)](2026-12-29-selected-source-browser-local-continuation.md)
+* [R34 — Client owner readback and separate source observation (Dot)](2026-12-29-client-owner-readback-separate-source-observation.md)
