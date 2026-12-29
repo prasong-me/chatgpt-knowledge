@@ -1,0 +1,26 @@
+# R61 — Existing work result selects the next failed-source operation
+
+The source of truth for recovery is the existing autonomous job owner, not an AI or another scheduler. This round uses the R60 complete source.
+
+## Existing structure and direct source observations
+
+Both existing collectors return recovery.failed_sources alongside partial items; Python even describes retrying only failed allowlisted feeds. Before R61 both collectors traversed their whole feed catalog again, and the existing workers did not consume that retained result to select the next work. Their actual catalogs are not identical (The Register name/URL and arXiv endpoints differ), so they are not interchangeable. The actual claim RPC increments attempts and returns the existing locked row without rewriting its result. The existing finish RPC saves the result JSON and sets recovery_pending/recovery_failed for recovery results; an expired lease can therefore carry a stale older result. This is source behavior, not a live production query.
+
+The official [PostgreSQL UPDATE documentation](https://www.postgresql.org/docs/current/sql-update.html) establishes that untouched columns retain values and RETURNING reports the changed row. [HTTP RFC 9110 §13.1.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.2) describes conditional GET with a retained representation validator. Conditional GET is not a substitute for selecting failed tasks from owner state: neither collector has a retained ETag representation contract, and the requirement is not to query successful feeds at all during this recovery cycle. No new cache, scheduler or SQL has been introduced.
+
+## Implemented on existing source
+
+Python existing owner-RPC worker and existing Edge collector now independently use their own source allowlist. The computed result carries its existing job/scope/key/attempt and exact catalog/limit association in the existing result object. A recovering claimed row can carry only an immediately previous matching partial result into the next attempt. Its retryable failed_sources matches its actual errors; the list selects only names from that runtime's existing catalog, not any target URL supplied by another caller. Missing, stale, different runtime/limit, or incoherent association falls back to the original full collection behavior rather than promoting an old result to completion. Existing standalone Python queue mode remains unchanged because its distinct schema/path does not persist this owner result contract.
+
+Previously collected item evidence remains append-only. The job's retained result accumulates distinct collected items across exact associated recovery attempts, with counts distinguished from attempt_new_items, attempted_sources and attempt_feeds. A successful final attempt reports the combined job result and not the previous attempt as current work. No new row, schema, runner, grant or schedule was created; independent ledger_verify and ordinary new collection cycles are unchanged. The current Edge completion still has separate append/finish RPC requests; this round does not establish their atomicity or a reliable outcome after process death.
+
+## Runnable source and actual lab outputs
+
+- [231-line patch](fixtures/news-retry-r61.patch) SHA-256 `c343a005524136ca898f31ba68fcd4bdd8ac8936799dce9b45ff836db5be8666`
+- [Source/output pins](fixtures/news-retry-pins-r61.json) SHA-256 `28eb5769fb191406230e54dd331f2ac38a56b0bcf795884f3e2cfa06d986d404`
+- [Python actual worker exercise](fixtures/exercise_news_retry_r61.py) SHA-256 `6da4af123a2f0fe3ad55dbfbe35d2c15420ee4904f2d4c8a330c71e57018a2a3`, [run output](fixtures/python-news-retry-r61.json) SHA-256 `d7d9d485ec1285b9f4b87557b77c526ea5fdfaa8a2fe524c91e3c246d1dc259a`
+- [Actual Edge collector exercise](fixtures/exercise_edge_news_retry_r61.mjs) SHA-256 `391838214638c4b1a8228ad2430f50291ec0f8c8920c293952b78032da84504f`, [run output](fixtures/edge-news-retry-r61.json) SHA-256 `618b43c944b871935904890ba291b1496a5b2b59a958e5d110217acbb2d5d2d1`
+
+Actual Python owner-worker execute via a real local file ledger and injected synthetic DB owner/transport, and actual Edge TypeScript collector/selection via Node syntax strip with synthetic RPC/transport, independently produced the same outcome: five feed requests first attempt, two failed-feed requests second attempt, one failed-feed request third attempt; cumulative items 3→4→5, newly appended by attempt 3→1→1, final collected, five retained item records. A fresh independent cycle still made five requests; mismatched prior catalog likewise used full original behavior. Five association mismatches were rejected for selective reuse. Exact patch apply reproduced the candidate (three modified source files, 95 other files unchanged; 98 total). Python source compiled; Edge syntax stripped, not a real Deno typecheck. No external feed requests, live PostgreSQL, Edge deployment, scheduled job, production changes or previous fixture replays.
+
+Next: use the existing Edge owner completion path to handle ambiguity of append or finish acknowledgement as separate from work execution, using only already-authorized result/evidence readback and original owner transitions; do not create another queue or grant. 
