@@ -1,0 +1,22 @@
+{
+  "action_sha256": "5db810d5fa2d7c31453b8c1c892893f4bb51a84ebd67f9623cb748296cab95b2",
+  "artifact_uploaded": false,
+  "classification": "PUBLIC_LAB_ONLY",
+  "native_exported": false,
+  "next_operation": {
+    "execution": "NOT_DISPATCHED",
+    "input": {},
+    "production_authority": null,
+    "route": "resume-reconstruct",
+    "route_reason": "fixture state observation marked complete=false"
+  },
+  "packet_sha256": "aa01f6f2591e6cb9ae7ac34cc60eb7ee58b7efa148cc791a9998cbb7693416a1",
+  "receipt": {
+    "entry_hash": "245c076cd8b79a4b80aafe4a79e2421588a78990924932f7b53cca3397aa398c",
+    "scope_id": "lab-r31-ck-continuation",
+    "sequence": 1,
+    "work_id": "lab-r31-work-001"
+  },
+  "source_owner_sha256": "3f5efd7bb82e4842ca1c80d1e1be7880276eb214f39b48349fcfbb4c12f89338",
+  "source_stage": "owner-readback"
+}
