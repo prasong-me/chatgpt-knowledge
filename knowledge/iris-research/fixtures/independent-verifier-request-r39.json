@@ -1,0 +1,52 @@
+{
+  "future_binding_inputs_not_provisioned": [
+    "separately authorized verifier principal and server-side scope/read-only policy",
+    "owner-sourced exact receipt/action and pinned source readback from that principal",
+    "verifier result bound to request digest and independently authenticated source"
+  ],
+  "prior_owner_unchanged": true,
+  "production_dispatch": false,
+  "request": {
+    "action_sha256": "1f2f6b63e3853b278158a0823ff58fa5fb498d2a530b06a4ccf68231152b2d39",
+    "authority_binding": null,
+    "classification": "PUBLIC_LAB_ONLY",
+    "dispatch_performed": false,
+    "handoff_artifact_sha256": "d1793eaae51d157a97eb317f92d84797c5916ee78f418b6b99975b2832f5944c",
+    "integration_composition_sha256": "2d65752c8380cdc6198b511b4277f74f78b38fb40dbdcd4e32d1b328a3de32fc",
+    "metadata_artifact_sha256": "2c176c575f6953375370cff7d15d602ad3c51ece99b99d7462e078f0f87559b5",
+    "observation_sha256": "14ca16c5aca6e701fd64a4a9565cd579fdd530caf9457e49bf829ba16acb50b9",
+    "receipt": {
+      "entry_hash": "d40876aec8bef3b9b9877d38366fcf3036584d76240d7ae1e1681804786c0f32",
+      "scope_id": "lab-r31-ck-continuation",
+      "sequence": 3,
+      "work_id": "lab-r33-c4e120a32d4cad63"
+    },
+    "recorded_verifier_status": "NOT_CONFIGURED",
+    "recorded_workflow_status": "EXECUTED_UNVERIFIED",
+    "requested_operation": "independent_owner_and_source_readback",
+    "schema": "iris-research-independent-verification-request-r39",
+    "source_reference": {
+      "blob_sha": "5546d252ebb7cec046e4a1e8bba26e97fa77126d",
+      "path": "knowledge/iris-token-free-html-execution-clients.md",
+      "sha256": "d3366dc633640e47c0167adc76758fe593cdd9e6374cfc98e6bd6bfe1489c0ea"
+    }
+  },
+  "request_sha256": "157d5d80721f0e610a2a65dd1d35521fdb7743675b950683c699f25b65c384d8",
+  "response_when_unbound": {
+    "independent_verifier_call_performed": false,
+    "owner_authority": null,
+    "promoted_to_completed_verified": false,
+    "verification_result": {
+      "checks": [],
+      "independent": false,
+      "limitations": [
+        "No separate independent verification service is connected; execution is not marked verified."
+      ],
+      "readback": null,
+      "status": "NOT_CONFIGURED",
+      "verified": false
+    },
+    "workflow_status": "EXECUTED_UNVERIFIED"
+  },
+  "schema": "iris-research-independent-verifier-contract-r39"
+}
