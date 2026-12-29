@@ -1,0 +1,43 @@
+{
+  "actual_local_operation_count": 2,
+  "classification": "ACTUAL_LOCAL_ASGI_APP_SURFACE_NOT_PRODUCTION",
+  "command_http": 200,
+  "command_owner_output_recovered": true,
+  "console_http": 200,
+  "dependencies": {
+    "fastapi": "0.141.1",
+    "httpx": "0.28.1",
+    "pydantic": "2.13.4"
+  },
+  "deployment": false,
+  "existing_mcp_tool_names": [
+    "iris_ping",
+    "iris_state",
+    "iris_dispatch",
+    "iris_summaries",
+    "iris_summary_save",
+    "iris_behavior_record",
+    "iris_behavior_report",
+    "iris_news_collect",
+    "iris_news_read",
+    "resume_load",
+    "resume_locate",
+    "resume_reconstruct",
+    "resume_continue",
+    "resume_save"
+  ],
+  "external_network": false,
+  "final_owner_event_count": 4,
+  "first_owner_output_recovered": true,
+  "first_run_http": 200,
+  "first_scope_ledger_events": 2,
+  "mcp_http": 200,
+  "mcp_receipt_metadata_only": true,
+  "mobile_console_http": 200,
+  "new_app_rest_mcp_same_owner_snapshot": true,
+  "other_scope_event_count": 0,
+  "provider_calls": false,
+  "same_command_replay_http": 503,
+  "same_original_replay_http": 503,
+  "unauthenticated_http": 401
+}
