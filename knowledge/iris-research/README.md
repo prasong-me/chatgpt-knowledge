@@ -46,3 +46,4 @@
 * [R40 — Gemini R35: actual file handoff, VSA-informed input and optional scoped cache](2026-12-29-gemini-r35-file-handoff-slsa-vsa-scoped-sw.md)
 * [R41 — Gemini R36: recipient routing, VSA trust binding and cache readiness](2026-12-29-gemini-r36-routing-vsa-binding-cache-readiness.md)
 * [R42 — Gemini R37: existing CK MCP readback, keyless verifier and Share/MCP Apps](2026-12-29-gemini-r37-host-flow-keyless-verifier-mcp-apps.md)
+* [R43 — Historical readback presentation and MCP Apps text fallback (Dot)](2026-12-29-historical-readback-presentation-mcp-apps.md)
