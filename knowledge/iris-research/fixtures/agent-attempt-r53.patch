@@ -1,0 +1,232 @@
+--- a/continuity_kernel/agent_events.py
++++ b/continuity_kernel/agent_events.py
+@@ -1,6 +1,6 @@
+ """Observable Agents SDK lifecycle events bridged to the Shell Runtime."""
+ from __future__ import annotations
+-import asyncio, hashlib, json, os, subprocess
++import asyncio, hashlib, json, os, subprocess, threading, uuid
+ from pathlib import Path
+ from typing import Any
+ 
+@@ -8,14 +8,26 @@
+ 
+ class ShellEventRuntime:
+     """Persist observable events and execute only fixed Shell command IDs."""
+-    def __init__(self, workspace: Path, scope_id: str, session_id: str, ledger=None):
++    def __init__(self, workspace: Path, scope_id: str, session_id: str, ledger=None, *, run_evidence_id=None):
+         self.workspace=Path(workspace).resolve(); self.scope_id=scope_id; self.session_id=session_id
+         self.ledger=ledger
++        self.run_evidence_id=run_evidence_id
++        self.recorder_id=run_evidence_id or ("agent-observer-"+uuid.uuid4().hex)
++        self._emit_lock=threading.Lock()
+         self.script=Path(__file__).resolve().parent/"runtime"/"continuity-agent-runtime.sh"
+         self.event_count=0; self.shell_events_written=0; self.ledger_events_written=0; self.warnings=[]
+ 
+     def emit(self, event: str, status: str, details: dict[str, Any] | None=None):
+-        payload=details or {}; event_id=str(payload.get("event_id") or f"{self.session_id}:{self.event_count+1}")
++        # Serialize this recorder's event sequence, including callbacks from to_thread.
++        with self._emit_lock:
++            return self._emit_locked(event,status,details)
++
++    def _emit_locked(self,event,status,details):
++        payload=details or {}
++        ordinal=self.event_count+1
++        event_id=str(payload.get("event_id") or f"{self.run_evidence_id or self.session_id}:{ordinal}")
++        identity=json.dumps([self.scope_id,self.session_id,self.recorder_id,ordinal],ensure_ascii=False,separators=(",",":"))
++        ledger_id="agent-event-"+hashlib.sha256(identity.encode("utf-8")).hexdigest()
+         detail=json.dumps(payload,ensure_ascii=False,sort_keys=True,default=str)[:2000]
+         env=os.environ.copy()
+         env["CK_HOME"]=str(self.workspace/"continuity-kernel"/"agent-events"); env["CK_SESSION"]=self.session_id
+@@ -27,7 +39,9 @@
+         if self.ledger is not None:
+             try:
+                 self.ledger.append("agent_runtime_event",{"scope_id":self.scope_id,"session_id":self.session_id,
+-                    "event_id":event_id,"event":event,"status":status,"details":payload})
++                    "evidence_id":ledger_id,"event_id":event_id,"recorder_id":self.recorder_id,"event_ordinal":ordinal,
++                    **({"run_evidence_id":self.run_evidence_id} if self.run_evidence_id else {}),
++                    "event":event,"status":status,"details":payload})
+                 self.ledger_events_written+=1
+             except Exception as exc: self.warnings.append(f"IRIS_EVENT_WRITE:{type(exc).__name__}")
+         self.event_count+=1
+--- a/iris_core_runtime/openai_runtime.py
++++ b/iris_core_runtime/openai_runtime.py
+@@ -17,6 +17,7 @@
+ from .evidence import EvidenceLedger
+ from .local_agent_output import retain_local_output
+ from .storage import get_ledger, storage_backend_name
++from .agent_attempt import register_agent_attempt
+ from .tools import ToolContext, dispatch
+ from continuity_kernel.agent_events import AgentLifecycleHooks, ShellEventRuntime, SHELL_COMMANDS
+ 
+@@ -47,8 +48,9 @@
+         raise RuntimeGuardError("OPENAI_AGENTS_SDK_NOT_INSTALLED") from exc
+ 
+     trace_id = "iris-trace-" + uuid.uuid4().hex
++    run_evidence_id = "openai-run-" + uuid.uuid4().hex
+     ledger = await asyncio.to_thread(get_ledger, workspace, scope_id)
+-    recorder = ShellEventRuntime(workspace, scope_id, evidence_id, ledger=ledger)
++    recorder = ShellEventRuntime(workspace, scope_id, evidence_id, ledger=ledger, run_evidence_id=run_evidence_id)
+     lifecycle = AgentLifecycleHooks(recorder, trace_id)
+ 
+     class RuntimeHooks(RunHooks):
+@@ -186,6 +188,11 @@
+         trace_metadata={"scope_id": scope_id, "request_evidence_id": evidence_id},
+         trace_include_sensitive_data=False,
+     )
++    # The owner's exact attempt association is recorded before the provider call.
++    # Registration is a distinct state, not evidence of actual model execution.
++    await asyncio.to_thread(
++        register_agent_attempt, ledger, evidence_id, run_evidence_id, trace_id, model
++    )
+     try:
+         result = await Runner.run(
+             agent,
+@@ -203,7 +210,6 @@
+         if isinstance(final_output, str)
+         else json.dumps(final_output, ensure_ascii=False, default=str)
+     )
+-    run_evidence_id = "openai-run-" + uuid.uuid4().hex
+     payload = {
+         "evidence_id": run_evidence_id,
+         "request_evidence_id": evidence_id,
+--- a/iris_core_runtime/local_agent_output.py
++++ b/iris_core_runtime/local_agent_output.py
+@@ -8,7 +8,7 @@
+ 
+ from .evidence import EvidenceLedger
+ from .errors import RuntimeGuardError
+-from .security import jailed_path, retain_exact_file
++from .security import jailed_path, retain_exact_file, exclusive_lock
+ 
+ def _path(workspace: Path, run_id: str) -> Path:
+     if not isinstance(run_id, str) or not re.fullmatch(r"openai-run-[0-9a-f]{32}", run_id):
+@@ -33,10 +33,11 @@
+     _same_owner(workspace, ledger)
+     if run_id is not None:
+         _path(workspace, run_id)
+-    verification, entries = ledger.read_snapshot(100)
+-    if verification.get("valid") is not True:
+-        raise RuntimeGuardError("LOCAL_RESULT_EVIDENCE_INVALID")
+-    complete_window = verification.get("entries") == len(entries)
++    # This owner already verifies the complete existing file under its lock.
++    # Use the same verification, not the bounded ordinary presentation window.
++    with exclusive_lock(ledger.lock):
++        entries, _, _ = ledger._read_verify()
++    complete_window = True
+     matches = [
+         e["payload"] for e in entries
+         if e.get("event_type") == "openai_agent_run_completed"
+--- /dev/null
++++ b/iris_core_runtime/agent_attempt.py
+@@ -0,0 +1,111 @@
++"""Direct Agent attempt association in the original scoped evidence owner."""
++from __future__ import annotations
++import re
++from typing import Any
++from .errors import RuntimeGuardError
++from .evidence import EvidenceLedger
++from .security import exclusive_lock
++from .local_agent_output import recover_local_output
++
++RUN = re.compile(r"openai-run-[0-9a-f]{32}\Z")
++TRACE = re.compile(r"iris-trace-[0-9a-f]{32}\Z")
++
++def _valid_run(value):
++    return isinstance(value,str) and RUN.fullmatch(value) is not None
++
++def _valid_request(value):
++    return isinstance(value,str) and bool(value.strip())
++
++def register_agent_attempt(ledger: Any, request_id: str, run_id: str, trace_id: str, model: str):
++    if (not _valid_request(request_id) or not _valid_run(run_id)
++            or not isinstance(trace_id,str) or not TRACE.fullmatch(trace_id)
++            or not isinstance(model,str) or not model.strip()):
++        raise RuntimeGuardError("AGENT_ATTEMPT_IDENTITY_INVALID")
++    # This event is an association; it does not say a provider request was sent.
++    return ledger.append("openai_agent_run_registered", {
++        "evidence_id":run_id+":registered", "run_evidence_id":run_id,
++        "request_evidence_id":request_id, "trace_id":trace_id,
++        "model":model, "status":"attempt_registered",
++    })
++
++def resolve_agent_attempt(ledger: Any, request_id: str, run_id: str | None=None):
++    """Existing authorized owner only. Metadata resolution, no compute, no writes."""
++    if not _valid_request(request_id) or (run_id is not None and not _valid_run(run_id)):
++        raise RuntimeGuardError("AGENT_ATTEMPT_IDENTITY_INVALID")
++    if isinstance(ledger,EvidenceLedger):
++        with exclusive_lock(ledger.lock):
++            rows, _, _ = ledger._read_verify()
++        complete=True
++    else:
++        verified, rows=ledger.read_snapshot(100)
++        if verified.get("valid") is not True or type(verified.get("entries")) is not int:
++            raise RuntimeGuardError("AGENT_ATTEMPT_OWNER_UNVERIFIED")
++        complete=verified["entries"] == len(rows)
++    by_id={}
++    request_runs=set()
++    for i,row in enumerate(rows):
++        p=row.get("payload",{})
++        event=row.get("event_type")
++        if event=="openai_agent_run_registered":
++            identity=p.get("run_evidence_id")
++            if not _valid_run(identity) or p.get("evidence_id")!=identity+":registered":
++                if p.get("request_evidence_id")==request_id:
++                    return {"status":"ATTEMPT_ASSOCIATION_CONFLICT"}
++                continue
++            kind="registered"
++        elif event=="openai_agent_run_completed":
++            identity=p.get("evidence_id")
++            if not _valid_run(identity):
++                if p.get("request_evidence_id")==request_id:
++                    return {"status":"ATTEMPT_ASSOCIATION_CONFLICT"}
++                continue
++            kind="complete"
++        else:
++            continue
++        attempt=by_id.setdefault(identity,{})
++        if kind in attempt:
++            return {"status":"ATTEMPT_ASSOCIATION_CONFLICT"}
++        attempt[kind]=(i,p)
++        if p.get("request_evidence_id")==request_id:
++            request_runs.add(identity)
++    if run_id is None:
++        if not complete:
++            return {"status":"REQUEST_WINDOW_INCOMPLETE"}
++        if len(request_runs)>1:
++            return {"status":"AMBIGUOUS_REQUEST","run_ids":sorted(request_runs)}
++        if not request_runs:
++            return {"status":"ATTEMPT_NOT_RECORDED"}
++        run_id=next(iter(request_runs))
++    attempt=by_id.get(run_id,{})
++    if not attempt:
++        return {"status":"ATTEMPT_NOT_RECORDED" if complete else "OWNER_WINDOW_INCOMPLETE"}
++    for _,p in attempt.values():
++        if p.get("request_evidence_id")!=request_id:
++            return {"status":"ATTEMPT_ASSOCIATION_CONFLICT"}
++    registered=attempt.get("registered")
++    completed=attempt.get("complete")
++    if registered and registered[1].get("status")!="attempt_registered":
++        return {"status":"ATTEMPT_ASSOCIATION_CONFLICT"}
++    if not completed:
++        return {"status":"REGISTERED_OUTCOME_UNRESOLVED","run_id":run_id,
++                "effect_authorized":False}
++    cp=completed[1]
++    if cp.get("status")!="model_completed":
++        return {"status":"ATTEMPT_ASSOCIATION_CONFLICT"}
++    if registered:
++        if (registered[0]>=completed[0] or registered[1].get("trace_id")!=cp.get("trace_id")
++                or registered[1].get("model")!=cp.get("model")):
++            return {"status":"ATTEMPT_ASSOCIATION_CONFLICT"}
++        status="REGISTERED_COMPLETION_RECORDED"
++    else:
++        status="LEGACY_COMPLETION_RECORDED" if complete else "COMPLETION_ASSOCIATION_PARTIAL"
++    return {"status":status,"run_id":run_id,"completion":cp,"effect_authorized":False}
++
++def recover_agent_attempt_output(workspace, ledger, request_id, run_id=None):
++    """Private local owner consumer; no raw remote access or new API route."""
++    resolved=resolve_agent_attempt(ledger,request_id,run_id)
++    if resolved["status"] not in ("REGISTERED_COMPLETION_RECORDED","LEGACY_COMPLETION_RECORDED"):
++        return resolved
++    if not isinstance(ledger,EvidenceLedger):
++        return {**resolved,"output_status":"REMOTE_RESULT_OWNER_UNBOUND"}
++    return {**resolved,"private_result":recover_local_output(workspace,ledger,request_id,resolved["run_id"])}
