@@ -1,0 +1,27 @@
+--- a/continuation-client-r33.html
++++ b/continuation-client-r33.html
+@@ -34,12 +34,20 @@
+   return {bytes:new TextEncoder().encode(text),sha256:outHash,reference:continuation};
+ }
+ 
+-let output=null;const $=id=>document.getElementById(id);
+-$("run").onclick=async()=>{output=null;$("save").disabled=true;try {
++const MAX_FILE_BYTES=2*1024*1024;
++let output=null,runGen=0;const $=id=>document.getElementById(id);
++function invalidate(){runGen++;output=null;$("save").disabled=true;$("status").textContent="ข้อมูลเปลี่ยนแล้ว กรุณากดสร้างไฟล์ใหม่";}
++$("file").onchange=invalidate;
++$("digest").oninput=invalidate;
++$("run").onclick=async()=>{const myGen=++runGen;output=null;$("save").disabled=true;try {
+  const f=$("file").files[0];if(!f)throw Error("เลือกไฟล์ก่อน");
+- output=await prepareContinuation(new Uint8Array(await f.arrayBuffer()),$("digest").value.trim());
++ if(f.size>MAX_FILE_BYTES)throw Error("FILE_TOO_LARGE");
++ const expectedDigest=$("digest").value.trim();
++ const buf=await f.arrayBuffer();if(myGen!==runGen)return;
++ const res=await prepareContinuation(new Uint8Array(buf),expectedDigest);if(myGen!==runGen)return;
++ output=res;
+  $("status").textContent="สร้างไฟล์สำเร็จ\nSHA-256: "+output.sha256+"\nอ้างอิง sequence "+output.reference.receipt_reference.sequence+"; ยังไม่ได้เรียก owner";
+  $("save").disabled=false;
+- }catch(e){$("status").textContent=e.message;}};
++ }catch(e){if(myGen!==runGen)return;$("status").textContent=e.message;}};
+ $("save").onclick=()=>{if(!output)return;const url=URL.createObjectURL(new Blob([output.bytes],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="iris-derived-continuation-r33.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ </script></body></html>
