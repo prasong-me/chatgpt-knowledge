@@ -1,0 +1,101 @@
+{
+  "bounded_read_owner": {
+    "action_sha256": "1f2f6b63e3853b278158a0823ff58fa5fb498d2a530b06a4ccf68231152b2d39",
+    "action_status": "SUCCESS",
+    "canonical_source": {
+      "blob_sha": "246d8cbc6d76b3813bd1016e2e95285995cec033",
+      "branch": "main",
+      "repository": "prasong-me/Portable-Memory-Ledger"
+    },
+    "count": 3,
+    "head": "d40876aec8bef3b9b9877d38366fcf3036584d76240d7ae1e1681804786c0f32",
+    "independent_verifier": "NOT_CONFIGURED",
+    "owner_observation": {
+      "complete": true,
+      "returned_count": 0,
+      "storage_backend": "file",
+      "verification": {
+        "entries": 0,
+        "head": "0000000000000000000000000000000000000000000000000000000000000000",
+        "valid": true
+      }
+    },
+    "receipt": {
+      "entry_hash": "d40876aec8bef3b9b9877d38366fcf3036584d76240d7ae1e1681804786c0f32",
+      "scope_id": "lab-r31-ck-continuation",
+      "sequence": 3,
+      "work_id": "lab-r33-c4e120a32d4cad63"
+    },
+    "tool": "resume_reconstruct",
+    "valid": true,
+    "workflow_status": "EXECUTED_UNVERIFIED"
+  },
+  "classification": "PUBLIC_LAB_ONLY",
+  "handler_status": "SUCCESS",
+  "handoff_status": "OWNER_RECORD_MATCHED",
+  "independent_verifier": "NOT_CONFIGURED",
+  "invoked_paths": [
+    "knowledge/iris-token-free-html-execution-clients.md"
+  ],
+  "invoked_tool": "resume_reconstruct",
+  "network_requests": 0,
+  "new_receipt": {
+    "entry_hash": "d40876aec8bef3b9b9877d38366fcf3036584d76240d7ae1e1681804786c0f32",
+    "scope_id": "lab-r31-ck-continuation",
+    "sequence": 3,
+    "work_id": "lab-r33-c4e120a32d4cad63"
+  },
+  "next_client_candidate": {
+    "deployment_requested": false,
+    "execution_location": "browser-local",
+    "inputs": [
+      "bounded handoff metadata",
+      "independent expected file digest"
+    ],
+    "model_api_required": false,
+    "operation": "prepare_continuation_file",
+    "outputs": [
+      "derived continuation file, not an owner receipt"
+    ],
+    "owner_required_for": [
+      "authorization",
+      "durable state",
+      "protected operation execution"
+    ],
+    "reason": "selected canonical design permits deterministic computation without protected credentials or shared state"
+  },
+  "offline_source_calls": [
+    {
+      "blob_sha": "246d8cbc6d76b3813bd1016e2e95285995cec033",
+      "method": "GET",
+      "path": "knowledge/memory-index-and-operating-context.md"
+    },
+    {
+      "blob_sha": "5546d252ebb7cec046e4a1e8bba26e97fa77126d",
+      "method": "GET",
+      "path": "knowledge/iris-token-free-html-execution-clients.md"
+    }
+  ],
+  "owner_file_sha256": "8eb41b4efb2d1365786481ad53c93816ddbe4c1a290eb0809559064f341883e0",
+  "owner_prefix_preserved": true,
+  "prior_owner_sha256": "ee3545e3191acced66a7d8b608db73b2946e810c0518229dc0eeec390de1711b",
+  "prior_receipt": {
+    "entry_hash": "83f960ebb819751df2d2d052cfb087e8bb88e2f53b0bf1b3a0a1d4375db89989",
+    "scope_id": "lab-r31-ck-continuation",
+    "sequence": 2,
+    "work_id": "lab-r32-aa01f6f2591e6cb9"
+  },
+  "prior_result_sha256": "c4e120a32d4cad63981e48226ac9b1f25e3f43c988a71c76840fed8e4d7edf42",
+  "production_dispatch": false,
+  "retrieved_source": {
+    "blob_sha": "5546d252ebb7cec046e4a1e8bba26e97fa77126d",
+    "branch": "main",
+    "bytes": 13306,
+    "excerpt_chars": 13296,
+    "path": "knowledge/iris-token-free-html-execution-clients.md",
+    "repository": "prasong-me/Portable-Memory-Ledger",
+    "sha256": "d3366dc633640e47c0167adc76758fe593cdd9e6374cfc98e6bd6bfe1489c0ea"
+  },
+  "source_body_published": false,
+  "workflow_status": "EXECUTED_UNVERIFIED"
+}
