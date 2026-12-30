@@ -85,3 +85,4 @@
 * [2026-12-29 — iOS Sideload / SideInstaller / Container: GitHub source and Issue/PR evidence](2026-12-29-ios-sideload-sideinstaller-container-source-map.md)
 * [2026-12-30 — SQLite Online Backup API, WAL and on-demand IRIS Step 1 session recovery](2026-12-30-sqlite-online-backup-wal-on-demand-recovery.md)
 * [R72 — Gemini + Dot: iPhone file sync, on-device execution and IRIS sync-first sequence](r72-iphone-file-sync-on-device-exec-iris.md)
+* [R73 — Gemini + Dot: durable checkpoint identity, encryption, MCP revision and iOS handoff](r73-checkpoint-identity-encryption-mcp-ios-handoff.md)
