@@ -218,7 +218,7 @@ The seven existing layers remain in place. The Host MCP Adapter still delegates 
   - Task 1 / Run `7fd24c59-b22c-4454-970d-54bbc82f0b27`
   - Task 2 / Run `86c9be56-8122-4657-b80d-8bc4e343d05d`
   Both remained `COMPLETED` and returned `next_action=DELIVER`.
-- Private checkpoint storage: immutable checkpoint documents and an append-only index were written to the existing private Dropbox folder `/IRIS_SMPE_LEGACY_RECOVERY/09_STATE_CHECKPOINT_RECOVERY_HANDOFF`; the checkpoint document and index were read back and matched by checkpoint ID, SHA-256 and task/run identity. No private checkpoint payload was written to this public GitBook repository.
+- Private checkpoint storage: immutable checkpoint documents and an append-only index were written to the user's existing private Dropbox recovery area (the exact private path is intentionally omitted from this public GitBook page); the checkpoint document and index were read back and matched by checkpoint ID, SHA-256 and task/run identity. No private checkpoint payload was written to this public GitBook repository.
 
 ### Operational limits and safety
 
