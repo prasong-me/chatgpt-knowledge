@@ -96,3 +96,4 @@
 * [R81 — Gemini + Dot: transactional receipt, release verification and iOS file versions](r81-standard-webhooks-inbox-outbox-gh-release-fp-modify.md)
 * [R82 — Gemini + Dot: commit outcome, release predicate fixture and File Provider identity](r82-pg19-doselect-gh-release-predicate-fp-createitem.md)
 * [R83 — Gemini + Dot: upstream conflict and cursor semantics, release verification policy and iOS pending state](r83-pg19-oldnew-py-sqlite3-gh-policy-apple-fp-intents.md)
+* [R84 — Gemini + Dot: executor retry, pinned Sigstore verification, native intent and official CLI](r84-pg19-executor-sigstore-go-fp-pending-cli-catalog.md)
