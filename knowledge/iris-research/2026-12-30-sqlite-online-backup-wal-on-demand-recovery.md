@@ -6,7 +6,7 @@ This chapter researches one bounded question: how the existing IRIS Step 1 Nativ
 
 Research used the official SQLite documentation and upstream SQLite source (`src/backup.c`, `src/wal.c`), Python's `sqlite3` documentation, the installed IRIS Step 1 v0.3.1 source, and a real execution through the existing Host MCP and Native Python Runtime path.
 
-This is a research result and a tested recovery pattern. It does **not** change the installed plugin, enable WAL by default, or claim that automatic backup/restore is already built into IRIS Step 1.
+At the time of this original research, the installed plugin was v0.3.1 and the backup/restore capability was not yet integrated. The implementation update at the end of this chapter records the later plugin releases, current behavior, and verification evidence. WAL is still not enabled by default.
 
 ## Findings from official documentation and source
 
@@ -179,3 +179,56 @@ This is a proposed integration boundary, not an implementation performed in this
 6. [Python 3.13 — `sqlite3.Connection.backup`](https://docs.python.org/3.13/library/sqlite3.html#sqlite3.Connection.backup)
 
 Related existing chapters: [Lumo backup/restore assurance](2026-12-29-lumo-backup-restore-owner-boundary.md), [existing dispatch output and fresh-process recovery](2026-12-29-existing-dispatch-output-retention.md).
+
+
+---
+
+## Implementation update — 2026-12-30
+
+This section supersedes the v0.3.1 baseline above for the current installed plugin. The original research text and its evidence are retained.
+
+### Published existing plugin
+
+- Existing Plugin ID: `Plugin_0240ec6f90d881919246c8ccd0e1eaa4`
+- Current version: **0.4.5**
+- Release ID: `splugrel_6b3449cea13081918c027244b1cf0f0f`
+- Scope: USER / PRIVATE
+- Plugin package: 32 files, including the original seven skill paths; two new runtime/test modules were added in the v0.4.0 series and the sanitized legacy fixture is included.
+- Runtime source manifest: 16 runtime files; verified before import.
+
+### Implemented runtime capabilities
+
+The existing Native Python Runtime now exposes:
+
+- `snapshot_checkpoint(task_id, run_id)` — calls the existing FastAPI app through TestClient and creates a consistent SQLite snapshot using `Connection.backup()`.
+- `restore_checkpoint(payload, expected_task_id, expected_run_id, replace_existing=False)` — verifies compressed/raw SHA-256, SQLite integrity, required tables, foreign keys and task/run identity, then atomically restores into the configured local DB. It refuses to replace a non-empty task DB without explicit override.
+- `resume_task(task_id, run_id)` — returns the exact existing next action (pending Host MCP call, read-back verification, approval or delivery) without creating a new run or replaying an already-issued action.
+- `import_legacy_checkpoint(artifact)` — imports the original GitBook `iris-step1-sqlite-recovery-snapshot/v1` gzip artifact, validates its hashes and recorded task/run states, and converts it to the current checkpoint envelope.
+- `checkpoint_document_markdown()`, `extract_checkpoint_from_markdown()`, `checkpoint_index_markdown()`, and `extract_checkpoint_index()` — serialize and verify checkpoint documents and an append-only index, including Dropbox Paper's fence-stripped and pretty-printed read-back forms.
+
+The seven existing layers remain in place. The Host MCP Adapter still delegates actual storage operations to ChatGPT's connected Host MCP tools. Python does not create an MCP client/server, and FastAPI is not left running as a persistent server.
+
+### Real verification after publication
+
+- Runtime tests: **17 passed**; Python compile check passed.
+- Source manifest: **16/16** hashes verified.
+- WAL acceptance: a committed row was left in the WAL before snapshot; the snapshot preserved it and passed `PRAGMA integrity_check`.
+- Cross-session acceptance: a task was snapshotted while `WAITING_HOST_TOOL`, stored in the existing private Dropbox recovery area through Dropbox Paper MCP, read back, restored in a fresh Python process, and resumed with the same task ID and run ID. The exact pending GitHub MCP call was returned, executed, read back from GitHub, and the task completed. A post-completion checkpoint was then stored and restored in another fresh process; `resume_task` returned `COMPLETED / DELIVER`.
+- Legacy compatibility: the original GitBook gzip snapshot was imported through the new runtime, restored in a fresh Python process, and returned both original task/run pairs unchanged:
+  - Task 1 / Run `7fd24c59-b22c-4454-970d-54bbc82f0b27`
+  - Task 2 / Run `86c9be56-8122-4657-b80d-8bc4e343d05d`
+  Both remained `COMPLETED` and returned `next_action=DELIVER`.
+- Private checkpoint storage: immutable checkpoint documents and an append-only index were written to the existing private Dropbox folder `/IRIS_SMPE_LEGACY_RECOVERY/09_STATE_CHECKPOINT_RECOVERY_HANDOFF`; the checkpoint document and index were read back and matched by checkpoint ID, SHA-256 and task/run identity. No private checkpoint payload was written to this public GitBook repository.
+
+### Operational limits and safety
+
+- Snapshot/restore is **on-demand**, not an automatic scheduler. The workflow must call snapshot at the intended checkpoint boundary.
+- The current Native Python acceptance environment reports SQLite **3.46.1**. The runtime reports `wal_reset_bug_fixed=false` and marks WAL use as single-writer/single-process only until the SQLite library is upgraded to a fixed release. The runtime does not force WAL mode.
+- The current Dropbox Paper transport is text-based and capped at 8 MiB compressed snapshot payload. Larger databases need a binary-capable Host storage adapter.
+- Base64 is transport encoding, not encryption. Private checkpoint documents are kept in the user's private Dropbox recovery area; they are not client-side encrypted by this runtime. Do not store non-public data in GitBook.
+- The cross-session acceptance task was created specifically for runtime acceptance. The GitBook fixture's two tasks are sanitized historical test tasks, not a claim that an arbitrary live production task was migrated automatically.
+- Restore into a non-empty DB remains blocked unless `replace_existing=True` is explicitly supplied. A restored local state is not proof that an external side effect happened; reconcile the source owner before continuing writes.
+
+### Updated conclusion
+
+The v0.3.1 research gap is now closed for the on-demand checkpoint, private Host MCP persistence/read-back, verified restore, legacy fixture import, and task/run resume path. Automatic scheduling, client-side encryption/key management, large binary snapshot transport, and concurrent WAL operation on an updated SQLite library remain separate work items.
