@@ -82,3 +82,4 @@
 * [R73 — Gemini + Dot: durable checkpoint identity, encryption, MCP revision and iOS handoff](r73-checkpoint-identity-encryption-mcp-ios-handoff.md)
 * [R74 — Gemini + Dot: rewrap-safe envelope, MCP compatibility and iOS stale locator](r74-envelope-rewrap-mcp-compat-ios-locator.md)
 * [R75 — Gemini + Dot: trusted revision, dispatch queue and iOS permission-to-owner chain](r75-anti-rollback-mcp-2806-ios-chain.md)
+* [R76 — Gemini + Dot: conditional revisions, queue readback, Tasks PR and iOS coordination](r76-conditional-revisions-queue-max-pr3005-ios.md)
