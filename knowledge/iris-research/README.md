@@ -91,3 +91,4 @@
 * [R76 — Gemini + Dot: conditional revisions, queue readback, Tasks PR and iOS coordination](r76-conditional-revisions-queue-max-pr3005-ios.md)
 * [R77 — Gemini + Dot: released Tasks SDKs, digest identity and iOS replacement](r77-mcp-tasks-sdks-rfc9530-ios-atomic.md)
 * [R78 — Gemini + Dot: task principal, signed digest and iOS protected data](r78-ext-tasks-fastmcp-rfc9421-ios-protected-data.md)
+* [R79 — Gemini + Dot: Events delivery, attestation and iOS upload state](r79-ts-sdk-events-sigstore-apple-ubiquity.md)
