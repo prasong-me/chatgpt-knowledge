@@ -83,3 +83,4 @@
 * [R74 — Gemini + Dot: rewrap-safe envelope, MCP compatibility and iOS stale locator](r74-envelope-rewrap-mcp-compat-ios-locator.md)
 * [R75 — Gemini + Dot: trusted revision, dispatch queue and iOS permission-to-owner chain](r75-anti-rollback-mcp-2806-ios-chain.md)
 * [R76 — Gemini + Dot: conditional revisions, queue readback, Tasks PR and iOS coordination](r76-conditional-revisions-queue-max-pr3005-ios.md)
+* [R77 — Gemini + Dot: released Tasks SDKs, digest identity and iOS replacement](r77-mcp-tasks-sdks-rfc9530-ios-atomic.md)
