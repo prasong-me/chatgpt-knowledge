@@ -94,3 +94,4 @@
 * [R79 — Gemini + Dot: Events delivery, attestation and iOS upload state](r79-ts-sdk-events-sigstore-apple-ubiquity.md)
 * [R80 — Gemini + Dot: Event receiver, attestation lookup and iOS eviction](r80-events-client-github-attestation-ios-evict.md)
 * [R81 — Gemini + Dot: transactional receipt, release verification and iOS file versions](r81-standard-webhooks-inbox-outbox-gh-release-fp-modify.md)
+* [R82 — Gemini + Dot: commit outcome, release predicate fixture and File Provider identity](r82-pg19-doselect-gh-release-predicate-fp-createitem.md)
