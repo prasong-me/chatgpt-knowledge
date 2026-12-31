@@ -1,10 +1,10 @@
 # แผนที่นำทาง IRIS ทั้งระบบ
 
-เริ่มจากหน้านี้เมื่อจะหาว่า **เข้าได้จากไหน → ใครทำ → ข้อมูลอยู่ที่ไหน → ใช้ผลเดิมทำอะไรต่อ** อัปเดต 29 ธ.ค. 2026 ตามแหล่งจริง ไม่ใช้ความจำห้องแชตเป็นสถานะหลัก
+เริ่มจากหน้านี้เมื่อจะหาว่า **เข้าได้จากไหน → ใครทำ → ข้อมูลอยู่ที่ไหน → ใช้ผลเดิมทำอะไรต่อ** อัปเดต 31 ธ.ค. 2026 ตามแหล่งจริง ไม่ใช้ความจำห้องแชตเป็นสถานะหลัก
 
 - **โค้ดใช้งาน:** [IRIS Core Runtime / main](https://github.com/prasong-me/iris-core-runtime/tree/main) • [งานที่อยู่ระหว่างรวม](https://github.com/prasong-me/iris-core-runtime/pulls) • [GitHub Actions](https://github.com/prasong-me/iris-core-runtime/actions)
 - **เข้าใช้งาน:** [Web Console](https://prasong-me.github.io/iris-core-runtime/) • [Mobile / GitHub Actions Console](https://prasong-me.github.io/iris-core-runtime/command.html) • [Native MCP endpoint เดิม](https://iris-core-runtime.vercel.app/mcp)
-- **บริบทและหลักฐาน:** [สารบัญวิจัยกลาง](SUMMARY.md) • [ผลวิจัยร่วม ChatGPT + Gemini](2026-12-28-durable-execution-receipt.md) • [Workflow Manual / Resume Gate](https://github.com/0816155422/project-workflow-manual) เป็นอีก repo ไม่ใช่ตัว deploy ของ IRIS Core
+- **บริบทและหลักฐาน:** [สารบัญวิจัยกลาง](SUMMARY.md) • [ผลวิจัยร่วม ChatGPT + Gemini](2026-12-28-durable-execution-receipt.md) • [Workflow Manual / Resume Gate](https://github.com/0816155422/project-workflow-manual) เป็นอีก repo ไม่ใช่ตัว deploy ของ IRIS Core • [Bug Indicator และ Rootbook VM Bridge findings](2026-12-31-iris-bug-indicator-evidence-boundaries.md)
 
 **ค้นต้นทางตามหน้าที่:** [แผนที่ทางเข้าแหล่งข้อมูล Apple/OpenAI และ Open Standards](SOURCE-ROUTING.md) แยกคู่มืออุปกรณ์, SDK, source, release, security, product/workspace/API/transport ให้เริ่มจากปลั๊กอินข้อมูล/โครงสร้างที่มีอยู่ก่อน แล้วเติมเฉพาะช่องว่าง. ไม่รวม source และ runtime เป็นแพ็กเดียว.
 

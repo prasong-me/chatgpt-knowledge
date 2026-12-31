@@ -98,3 +98,4 @@
 * [R83 — Gemini + Dot: upstream conflict and cursor semantics, release verification policy and iOS pending state](r83-pg19-oldnew-py-sqlite3-gh-policy-apple-fp-intents.md)
 * [R84 — Gemini + Dot: executor retry, pinned Sigstore verification, native intent and official CLI](r84-pg19-executor-sigstore-go-fp-pending-cli-catalog.md)
 * [2026-12-30 — Single personal client: Ollama, Minis Bot, Antigravity, Open WebUI and existing IRIS owner runtime](2026-12-30-single-personal-client-owner-runtime.md)
+* [2026-12-31 — IRIS Bug Indicator: event evidence, Core enforcement and self-repair boundary](2026-12-31-iris-bug-indicator-evidence-boundaries.md): source-grounded review of behavior analysis, evidence trust gaps, Core enforcement and the failed Rootbook VM Bridge candidate.

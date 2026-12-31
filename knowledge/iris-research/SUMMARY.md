@@ -93,3 +93,4 @@
 * [R84 — Gemini + Dot: executor retry, pinned Sigstore verification, native intent and official CLI](r84-pg19-executor-sigstore-go-fp-pending-cli-catalog.md)
 * [2026-12-30 — Single personal client: Ollama, Minis Bot, Antigravity, Open WebUI and existing IRIS owner runtime](2026-12-30-single-personal-client-owner-runtime.md)
 * [2026-12-31 — Verified sparse artifact readback: network, storage, runtime and native iOS](2026-12-31-verified-sparse-artifact-readback.md)
+* [2026-12-31 — IRIS Bug Indicator: event evidence, Core enforcement and self-repair boundary](2026-12-31-iris-bug-indicator-evidence-boundaries.md)
