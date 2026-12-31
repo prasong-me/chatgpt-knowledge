@@ -193,3 +193,61 @@ This keeps detection, decision, repair proposal, independent verification and au
 This round completed one topic: Bug Indicator evidence handling and the Rootbook VM Bridge build defect. No IRIS source code, Plugin, Runtime configuration, database, deployment, permissions or external service was changed. Only the existing research GitBook and its indexes were updated.
 
 Next topic: trace Event → State → Decision → Adapter → Workflow Lifecycle across the existing Core paths, identify which events originate from Native versus Backend, and locate the existing Core enforcement point for a mandatory Bug Indicator check. Read the latest source revisions again before that round; do not assume this snapshot remains current.
+
+
+## 11. Addendum — fresh Sandbox verification and local-only Rootbook revision
+
+ตรวจเพิ่ม: 2026-12-31T02:09:31.873Z (runtime clock; Asia/Bangkok date 2026-12-31). This addendum supplements, and does not replace, the earlier GitHub CI findings above.
+
+### 11.1 Remote branch versus Sandbox worktree
+
+| Location | Observed revision | Meaning |
+|---|---|---|
+| GitHub branch `iris/rootbook-vm-bridge-recovery` | `006834ea30f250b8c644fab021f540843979b0c6` | Current remote branch head, verified again through GitHub branch API |
+| Existing Vercel Sandbox checkout `/vercel/iris-rootbook-vm-bridge-recovery` | local branch `iris/rootbook-vm-bridge-recovery`, HEAD `52ee6963e717d13195bb9cab4eace41e23eb8e66`, parent `c252ba3106bd897b9885ebd8120ed4e22f1f779b` | Three local commits beyond the remote base; not published to the remote branch |
+| Sandbox working tree | untracked `IRIS-ROOTBOOK-VM-BRIDGE.patch` | Local artifact only; not a GitHub file |
+
+The local sequence includes `c553dfb` (Build IRIS AWS VM bridge and recovery loop), `c252ba3` (Record sandbox build checkpoint and publication readback), and `52ee696` (Implement Native Work Contract and VM recovery outbox). This is a different candidate from commit `846a549` described in Section 5. Do not merge their evidence: the earlier GitHub CI failure applies to `846a549`; the following tests apply only to the current local Sandbox checkout at `52ee696`.
+
+No push, PR merge, deployment, migration or remote Runtime change was performed.
+
+### 11.2 What the local VM Bridge actually does
+
+The local candidate adds an EC2 control-plane adapter, instance allow-list checks, instance-scoped job keys, idempotency-key and payload validation, work-contract validation, job leases, a Postgres-backed outbox, submission reconciliation, and a VM-job recovery controller. These are execution, queue and recovery responsibilities. They do not constitute source-code scanning, defect classification across arbitrary modules, patch generation, or automatic self-update.
+
+The API factory in this local checkout mounts the VM router behind the existing bearer dependency. A read-only FastAPI TestClient probe produced:
+
+- Request without bearer: HTTP 401, `Invalid or missing bearer token`.
+- Authenticated `GET /vm/status`: HTTP 502 with `503: VM_BRIDGE_NOT_CONFIGURED`.
+- Authenticated `POST /vm/work`: HTTP 503 with `VM_BRIDGE_NOT_CONFIGURED`.
+
+This demonstrates the local route's authentication guard and fail-closed behavior when the VM bridge is not configured. It does not prove AWS connectivity, EC2 execution, a live Postgres transaction, or production deployment. The test process set an `IRIS_VM_BRIDGE_ENABLED=false` environment variable, but the inspected API wiring mounted the router unconditionally behind bearer authentication; no supported disable-flag behavior was established.
+
+### 11.3 Fresh Bug Indicator probes
+
+Read-only calls to the existing `analyze_event` function in the Sandbox checkout returned:
+
+| Probe input | Observed result | Interpretation |
+|---|---|---|
+| Successful execution plus `verification: {passed: false}` | `no_rule_triggered`, no findings, `evidence_state=OBSERVED`, `execution_state=EXECUTED` | Confirmed false negative: failed verification suppresses `EXECUTED_NOT_VERIFIED` |
+| Successful execution plus `verification: {passed: true}` | `no_rule_triggered`, `execution_state=VERIFIED` | The analyzer accepts the event's own boolean claim; it does not independently authenticate the verifier record |
+| Caller-provided `observed_at` with no independent source receipt | `evidence_state=OBSERVED` | Timestamp presence alone promotes the event classification |
+
+The focused test command `pytest -q tests/test_intelligence.py tests/test_vm_bridge.py` completed with **44 passed in 6.01s**. This is local Sandbox test evidence only, not GitHub Actions CI or a production test. The existing `tests/test_intelligence.py` cases do not cover `verification.passed=false`, malformed verification, or caller-supplied observation timestamps.
+
+### 11.4 Updated finding and system-level enforcement boundary
+
+The strongest confirmed Bug Indicator defect remains the false-negative in Section 4.C. The new probes reproduce it directly. The detector currently behaves as an explicit API/MCP capability; the inspected dispatch and worker paths do not call it automatically for every Core event. Therefore a mandatory Bug Indicator must be enforced by the existing Core/Controller policy path, not left to a caller choosing an optional tool and not delegated to a new Agent or Orchestrator.
+
+The local VM Bridge is a separate execution adapter. Its queue recovery can restore or reconcile a work item; it cannot be treated as the Bug Indicator's repair mechanism. Any future source repair should remain a proposal against the existing source repository: preserve the triggering evidence, classify the defect, prepare a candidate diff, test the exact revision, obtain independent verification, and use the existing authorized release path. No automatic production self-modification is evidenced.
+
+### 11.5 Evidence classification for this addendum
+
+| Class | Evidence |
+|---|---|
+| SOURCE_VERIFIED | GitHub remote Rootbook branch head `006834ea30f250b8c644fab021f540843979b0c6`; existing Runtime source and research document refs already listed above |
+| OBSERVED | Sandbox local HEAD `52ee6963e717d13195bb9cab4eace41e23eb8e66`; untracked patch; 44 passing focused tests; three read-only HTTP outcomes; three deterministic analyzer probe results |
+| INFERRED | Local VM Bridge is an execution/recovery adapter rather than a source self-repair engine; timestamp presence is insufficient proof of independent observation |
+| UNKNOWN | Whether the local Sandbox candidate will be published, whether its AWS/Postgres connectors can complete a real operation, and whether another uninspected Native/external module provides a separate repair path |
+
+Next research topic remains the one recorded in Section 10: trace Event → State → Decision → Adapter → Workflow Lifecycle through the existing Core paths and locate the single mandatory enforcement point. Re-read current source refs at the start of that next round.
