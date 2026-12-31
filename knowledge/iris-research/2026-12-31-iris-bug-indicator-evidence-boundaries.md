@@ -251,3 +251,19 @@ The local VM Bridge is a separate execution adapter. Its queue recovery can rest
 | UNKNOWN | Whether the local Sandbox candidate will be published, whether its AWS/Postgres connectors can complete a real operation, and whether another uninspected Native/external module provides a separate repair path |
 
 Next research topic remains the one recorded in Section 10: trace Event → State → Decision → Adapter → Workflow Lifecycle through the existing Core paths and locate the single mandatory enforcement point. Re-read current source refs at the start of that next round.
+
+
+## 12. Checkout identity clarification — keep source proof separate from Sandbox execution
+
+A blob-level comparison was completed after the tests above to avoid attributing local execution to the wrong revision:
+
+| File / checkout | Exact identity |
+|---|---|
+| GitHub IRIS Runtime main at `4d5706a9bb78bb2da28cf1e248b658ea2153b812` | `iris_core_runtime/behavior.py` blob `50859d4d32838002fcded43a87a3b60ad8259d68` |
+| Existing Sandbox checkout `/vercel/iris-rootbook-vm-bridge-recovery`, HEAD `52ee6963e717d13195bb9cab4eace41e23eb8e66` | `behavior.py` blob `48c84ff022caf24e47ffc998f280b01baa4ce3c5` |
+| Existing Sandbox checkout `/vercel/iris-core-runtime`, local branch `continuity-kernel/integrated-runtime`, HEAD `502741ff73fbd9345c2725f98132c61770fb5095` | `behavior.py` blob `48c84ff022caf24e47ffc998f280b01baa4ce3c5` |
+| `tests/test_intelligence.py` in both Sandbox checkouts and GitHub main | blob `558b817a330866ae41090b205e46e269ef303a41` |
+
+Accordingly, the 44-test run and runtime probes in Sections 11.2–11.3 are **OBSERVED on the local Sandbox source blob `48c84ff...`**, not a direct test execution of GitHub main. The current GitHub main finding is independently **SOURCE_VERIFIED by static inspection**: its `behavior.py` line 44 checks only whether `verification` is a dictionary, while lines 80–81 classify any dictionary with `passed=true` as VERIFIED and classify evidence as OBSERVED whenever `observed_at` is present. Line 91 fills `observed_at` during ingestion when the caller did not supply one. Thus a dictionary with `passed=false` bypasses the current high-severity missing-verification rule, and ingestion time is not the same fact as independently observed source time.
+
+This distinction narrows the claim correctly: current-main code contains the static predicate gap; the concrete runtime outputs and 44 passing tests belong to the two local Sandbox worktrees. Neither Sandbox checkout is the current GitHub main ref, and neither result is GitHub Actions CI evidence for main.
